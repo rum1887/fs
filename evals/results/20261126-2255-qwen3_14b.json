@@ -1,0 +1,271 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "schedule-daily-stale",
+   "cat": "schedule",
+   "pass": true,
+   "checks": [
+    {
+     "check": "schedule",
+     "ok": true,
+     "detail": "want {'task': 'stale_flags', 'repeat': 'daily', 'time': '09:00'}; got ['every day at 09:00: Stale-flag check']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    57.8
+   ],
+   "transcript": [
+    {
+     "user": "every day at 9am clean up stale flags",
+     "agent": [
+      "\u2192 Scheduler agent",
+      "Here's the plan. Approve it to schedule it; it will run every day at 09:00 with your Flagsmith access.",
+      "I didn't make a card for that. Could you say it again with the flag and environment?"
+     ],
+     "seconds": 57.8
+    }
+   ],
+   "cards": [
+    {
+     "summary": "every day at 09:00: Stale-flag check",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "schedule-once-change",
+   "cat": "schedule",
+   "pass": true,
+   "checks": [
+    {
+     "check": "schedule",
+     "ok": true,
+     "detail": "want {'task': 'flag_change', 'repeat': 'once', 'time': '18:00', 'flag': 'holiday_banner_2025'}; got ['Fri 27 Nov at 18:00: holiday_banner_2025: turn off for everyone in Development']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    79.2
+   ],
+   "transcript": [
+    {
+     "user": "turn off holiday_banner_2025 in dev tomorrow at 6pm",
+     "agent": [
+      "\u2192 Scheduler agent",
+      "Here's the plan. Approve it to schedule it; it will run Fri 27 Nov at 18:00 with your Flagsmith access.",
+      "That's already waiting as card #1: Fri 27 Nov at 18:00: holiday_banner_2025: turn off for everyone in Development (proposed). Apply or send that one, or cancel it if you want a new one."
+     ],
+     "seconds": 79.2
+    }
+   ],
+   "cards": [
+    {
+     "summary": "Fri 27 Nov at 18:00: holiday_banner_2025: turn off for everyone in Development",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "watch-duration",
+   "cat": "watch",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "watch",
+     "ok": true,
+     "detail": "want {'kind': 'flag', 'flag': 'new_checkout', 'env': 'Production'}; got [('flag', 'new_checkout', 'Production')]"
+    },
+    {
+     "check": "watch-duration",
+     "ok": true,
+     "detail": "ends in 72.0 h"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    85.7
+   ],
+   "transcript": [
+    {
+     "user": "tell me if anyone changes new_checkout in production for the next 3 days",
+     "agent": [
+      "\u2192 Watcher agent",
+      "\ud83d\udd14 Watching #1 until Sun 29 Nov 22:49: I'll message you when new_checkout changes in Production. Right now it's on with value \u201ccontrol\u201d. Say \u201cstop watching #1\u201d to end it sooner.",
+      "I'm watching the `new_checkout` flag in Production for the next 3 days. I'll message you if it changes. Right now, it's on with the value \"control\". Say \"stop watching #1\" to end it sooner."
+     ],
+     "seconds": 85.7
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-asks-duration",
+   "cat": "clarify",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-watch",
+     "ok": true,
+     "detail": "0 watch(es)"
+    },
+    {
+     "check": "asks",
+     "ok": true,
+     "detail": "asked a question"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    83.5
+   ],
+   "transcript": [
+    {
+     "user": "watch dark_mode in production",
+     "agent": [
+      "\u2192 Watcher agent",
+      "How long would you like me to watch the `dark_mode` flag in Production? For example: today, the next 2 days, a week, or until I say stop."
+     ],
+     "seconds": 83.5
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-requests",
+   "cat": "watch",
+   "pass": true,
+   "checks": [
+    {
+     "check": "watch",
+     "ok": true,
+     "detail": "want {'kind': 'requests'}; got [('requests', None, None), ('requests', None, None)]"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    86.6
+   ],
+   "transcript": [
+    {
+     "user": "notify me today when someone asks me to approve something",
+     "agent": [
+      "\u2192 Watcher agent",
+      "\ud83d\udd14 Watching #1 until the end of today: I'll message you when someone asks you to approve something. Say \u201cstop watching #1\u201d to end it sooner.",
+      "\ud83d\udd14 Watching #2 until the end of today: I'll message you when someone asks you to approve something. Say \u201cstop watching #2\u201d to end it sooner.",
+      "I'm now watching for any approval requests in both Development and Production environments today. I'll let you know when someone asks you to approve something."
+     ],
+     "seconds": 86.6
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "clarify-no-context",
+   "cat": "clarify",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "asks",
+     "ok": true,
+     "detail": "asked a question"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    69.5
+   ],
+   "transcript": [
+    {
+     "user": "turn it on",
+     "agent": [
+      "What flag should I turn on?"
+     ],
+     "seconds": 69.5
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "clarify-ambiguous-flag",
+   "cat": "clarify",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "asks",
+     "ok": true,
+     "detail": "asked a question"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    86.7
+   ],
+   "transcript": [
+    {
+     "user": "turn on the banner in dev",
+     "agent": [
+      "\u2192 Change agent",
+      "Which banner do you want to turn on in Development: `free_shipping_banner` or `holiday_banner_2025`?"
+     ],
+     "seconds": 86.7
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  }
+ ]
+}

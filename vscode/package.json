@@ -1,0 +1,148 @@
+{
+  "name": "fs-flagsmith",
+  "displayName": "fs: Flagsmith watcher",
+  "description": "Your personal Flagsmith agent in VS Code: alerts when anything you watch changes (who, what, a diff), plus watch, ask and do. Every action shows the same command for your terminal.",
+  "version": "0.2.0",
+  "publisher": "fs-agent",
+  "license": "Apache-2.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "flagsmith",
+    "feature flags",
+    "alerts",
+    "watch"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "fs.showAlerts",
+        "title": "fs: Show recent alerts",
+        "icon": "$(bell)"
+      },
+      {
+        "command": "fs.openHistory",
+        "title": "fs: Open alert history"
+      },
+      {
+        "command": "fs.watchFlag",
+        "title": "fs: Watch this flag"
+      },
+      {
+        "command": "fs.watch",
+        "title": "fs: Watch\u2026"
+      },
+      {
+        "command": "fs.ask",
+        "title": "fs: Ask\u2026"
+      },
+      {
+        "command": "fs.do",
+        "title": "fs: Do\u2026"
+      },
+      {
+        "command": "fs.stopWatch",
+        "title": "fs: Stop this watch",
+        "icon": "$(close)"
+      },
+      {
+        "command": "fs.refresh",
+        "title": "fs: Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "fs.cleanupFlag",
+        "title": "fs: Clean up this flag"
+      },
+      {
+        "command": "fs.openPR",
+        "title": "fs: Open PR for this clean-up"
+      },
+      {
+        "command": "fs.approvals",
+        "title": "fs: Approvals waiting for me"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "fs.watchFlag",
+          "group": "fs@1"
+        },
+        {
+          "command": "fs.cleanupFlag",
+          "group": "fs@2"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "fs.refresh",
+          "when": "view == fsWatches || view == fsAlerts",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "fs.stopWatch",
+          "when": "view == fsWatches && viewItem == watch",
+          "group": "inline"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "fs",
+          "title": "Flagsmith (fs)",
+          "icon": "media/bell.svg"
+        }
+      ]
+    },
+    "views": {
+      "fs": [
+        {
+          "id": "fsWatches",
+          "name": "Watches"
+        },
+        {
+          "id": "fsAlerts",
+          "name": "Recent alerts"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "fs",
+      "properties": {
+        "fs.path": {
+          "type": "string",
+          "default": "fs",
+          "description": "The fs command (if it isn't on your PATH, its full path, e.g. ~/.local/bin/fs)."
+        },
+        "fs.pollSeconds": {
+          "type": "number",
+          "default": 5,
+          "description": "How often to check for new alerts."
+        },
+        "fs.toasts": {
+          "type": "string",
+          "enum": [
+            "all",
+            "warn",
+            "critical",
+            "none"
+          ],
+          "default": "all",
+          "description": "Which alerts pop up as notifications in VS Code."
+        }
+      }
+    }
+  }
+}

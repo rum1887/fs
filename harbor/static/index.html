@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor — Goods for slow mornings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23153243'/%3E%3Cpath d='M16 6v18M10 11h12M8 19c2 4 5 6 8 6s6-2 8-6' fill='none' stroke='%23f4efe6' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f7f4ee; --surface: #fff; --ink: #14212b; --ink-2: #4a5761; --muted: #85909a; --line: #e5dfd4;
+  --brand: #153243; --accent: #c0612b; --ok: #2d6a4f; --radius: 14px;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  color-scheme: light;
+}
+:root[data-mode="dark"] {
+  --bg: #0f171d; --surface: #16212a; --ink: #e9eef2; --ink-2: #b7c3cc; --muted: #7f8d98; --line: #24323d;
+  --brand: #e9eef2; --accent: #f08a4b; --ok: #6fcf97; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; transition: background .3s, color .3s; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; cursor: pointer; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.banner { background: var(--accent); color: #fff; text-align: center; font-size: 13.5px; padding: 8px 16px; font-weight: 500; }
+header.site { border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 10; }
+.bar { display: flex; align-items: center; gap: 16px; height: 66px; }
+.logo { font-family: var(--serif); font-size: 26px; font-weight: 600; display: flex; gap: 9px; align-items: center; }
+.logo svg { width: 28px; height: 28px; }
+.envtag { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; }
+.envtag.production { background: #fde8e8; color: #9b1c1c; } .envtag.development { background: #e1effe; color: #1e429f; }
+:root[data-mode="dark"] .envtag.production { background: #3b1414; color: #f8b4b4; } :root[data-mode="dark"] .envtag.development { background: #132a4a; color: #a4cafe; }
+.spacer { flex: 1; }
+.iconbtn { width: 40px; height: 40px; border-radius: 99px; border: 0; background: transparent; color: var(--ink); display: grid; place-items: center; position: relative; }
+.iconbtn:hover { background: var(--line); }
+.iconbtn svg { width: 21px; height: 21px; }
+.badge { position: absolute; top: 3px; right: 2px; background: var(--accent); color: #fff; font-size: 10.5px; min-width: 17px; height: 17px; border-radius: 99px; display: grid; place-items: center; padding: 0 4px; font-weight: 600; }
+[hidden] { display: none !important; }
+.hero { padding: 48px 0 28px; }
+.hero h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(34px, 5vw, 54px); line-height: 1.05; margin: 0 0 12px; letter-spacing: -.02em; }
+.hero p { color: var(--ink-2); font-size: 17px; margin: 0; max-width: 520px; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 18px; padding: 18px 0 56px; }
+.card .img { aspect-ratio: 1; border-radius: var(--radius); display: grid; place-items: center; }
+:root[data-mode="dark"] .card .img, :root[data-mode="dark"] .thumb { filter: brightness(.82) saturate(.9); }
+.card .img svg { width: 50%; height: 50%; color: #24323d; }
+.card .name { margin-top: 10px; font-weight: 500; }
+.card .row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; color: var(--ink-2); font-size: 14px; }
+.add { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 5px 12px; font-size: 13px; }
+.add:hover { border-color: var(--ink-2); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 99px; border: 1px solid var(--brand); background: var(--brand); color: var(--bg); font-weight: 500; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn:disabled { opacity: .5; cursor: default; }
+/* drawer */
+.shade { position: fixed; inset: 0; background: rgba(10,15,20,.35); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); background: var(--surface); z-index: 41; transform: translateX(100%); transition: transform .25s; display: flex; flex-direction: column; }
+.bag-open .shade { opacity: 1; pointer-events: auto; } .bag-open .drawer { transform: none; }
+.drawer header { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.drawer h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 22px; }
+.items { flex: 1; overflow: auto; padding: 6px 20px; }
+.line { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.thumb { width: 56px; height: 56px; border-radius: 10px; display: grid; place-items: center; }
+.thumb svg { width: 60%; height: 60%; color: #24323d; }
+.drawer footer { padding: 16px 20px 20px; border-top: 1px solid var(--line); }
+.total { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 16px; }
+/* checkout */
+.co { display: grid; grid-template-columns: 1.3fr 1fr; gap: 36px; padding: 36px 0 70px; }
+.co h1 { font-family: var(--serif); font-weight: 500; font-size: 34px; margin: 0 0 6px; }
+.steps { display: flex; gap: 8px; margin: 14px 0 22px; font-size: 13px; color: var(--muted); }
+.steps span { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); }
+.steps span.on { color: var(--ink); border-color: var(--ink-2); }
+.steps span.done { color: var(--ok); border-color: var(--ok); }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px 6px; margin: 0 0 16px; background: var(--surface); }
+legend { font-weight: 600; padding: 0 6px; font-size: 14px; }
+label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 10px; }
+input, select { width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 9px; padding: 0 12px; font: inherit; background: var(--bg); color: var(--ink); margin-top: 4px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.summary { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; align-self: start; position: sticky; top: 90px; }
+.summary .ln { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 0; color: var(--ink-2); }
+.summary .ln b { color: var(--ink); }
+.done-box { text-align: center; padding: 80px 20px; }
+.done-box h1 { font-family: var(--serif); font-weight: 500; font-size: 36px; margin: 12px 0 6px; }
+.done-box svg { width: 54px; height: 54px; color: var(--ok); }
+/* viewing-as panel */
+.viewas { position: fixed; left: 16px; bottom: 16px; z-index: 30; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; box-shadow: 0 10px 30px -18px rgba(0,0,0,.4); max-width: 290px; }
+.viewas .t { font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 10px; }
+.viewas .t button { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 0; }
+.seg { display: flex; gap: 4px; margin-bottom: 8px; }
+.seg button { flex: 1; border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); border-radius: 8px; padding: 4px 6px; font-size: 12px; }
+.seg button.on { background: var(--brand); border-color: var(--brand); color: var(--bg); }
+.viewas .fl { color: var(--ink-2); line-height: 1.6; }
+.viewas code { font: 11.5px ui-monospace, Menlo, monospace; color: var(--ink); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--brand); color: var(--bg); padding: 11px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: all .25s; z-index: 60; pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (max-width: 860px) { .grid { grid-template-columns: repeat(2, 1fr); } .co { grid-template-columns: 1fr; } .summary { position: static; } }
+@media (max-width: 520px) { .wrap { padding: 0 16px; } .two { grid-template-columns: 1fr; } .viewas { left: 8px; right: 8px; bottom: 8px; max-width: none; } }
+</style>
+<script>/* start in the last theme Flagsmith gave us, to avoid a light flash before flags load */
+try { const m = localStorage.getItem("harbor.mode." + location.port); if (m) document.documentElement.dataset.mode = m; } catch {}</script>
+</head>
+<body>
+<div class="banner" id="banner" hidden></div>
+<header class="site"><div class="wrap bar">
+  <a class="logo" href="/"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#153243"/><path d="M16 6v18M10 11h12M8 19c2 4 5 6 8 6s6-2 8-6" fill="none" stroke="#f4efe6" stroke-width="2.4" stroke-linecap="round"/></svg>Harbor</a>
+  <span class="envtag" id="envtag"></span>
+  <div class="spacer"></div>
+  <button class="iconbtn" aria-label="Bag" onclick="openBag()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="count" hidden>0</span></button>
+</div></header>
+
+<main class="wrap" id="view"></main>
+
+<div class="shade" onclick="closeBag()"></div>
+<aside class="drawer" aria-label="Bag">
+  <header><h3>Your bag</h3><button class="iconbtn" onclick="closeBag()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="items" id="items"></div>
+  <footer><div class="total"><span>Subtotal</span><b id="subtotal">$0</b></div><button class="btn" style="width:100%" id="tocheckout" onclick="goCheckout()">Checkout</button></footer>
+</aside>
+
+<div class="viewas" id="viewas"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ICON = {
+  mug: '<path d="M14 18h30v26a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z"/><path d="M44 24h4a6 6 0 0 1 0 12h-4"/>',
+  lamp: '<path d="M20 54h24M32 54V30l12-14"/><path d="M38 10l14 8-6 8-14-8z"/>',
+  bag: '<path d="M10 24h44l-4 28a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z"/><path d="M22 24v-6a10 10 0 0 1 20 0v6"/>',
+  phone: '<rect x="22" y="8" width="20" height="36" rx="4"/><path d="M14 56h36M24 44l-6 12M40 44l6 12"/>',
+  throw: '<path d="M10 16h44v32H10z"/><path d="M10 26h44M10 38h44M22 16v32M42 16v32" opacity=".5"/>',
+  opener: '<circle cx="22" cy="22" r="10"/><path d="M29 29l20 20a4 4 0 0 1-6 6L23 35"/>',
+  coaster: '<circle cx="32" cy="32" r="20"/><circle cx="32" cy="32" r="13"/><circle cx="32" cy="32" r="6"/>',
+  tote: '<path d="M14 22h36v32H14z"/><path d="M24 22c0-8 4-12 8-12s8 4 8 12"/>',
+};
+const svg = k => `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICON[k] || ""}</svg>`;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = v => "$" + Number(v).toFixed(2);
+const view = document.getElementById("view");
+let CTX = null, PRODUCTS = [];
+
+const bag = { get() { try { return JSON.parse(localStorage.getItem("harbor.bag") || "{}"); } catch { return {}; } },
+              set(v) { try { localStorage.setItem("harbor.bag", JSON.stringify(v)); } catch {} } };
+let tt; function toast(m) { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2200); }
+
+async function loadContext() {
+  CTX = await (await fetch("/api/context")).json();
+  const f = CTX.flags;
+  document.documentElement.dataset.mode = f.dark_mode ? "dark" : "light";
+  try { localStorage.setItem("harbor.mode." + location.port, f.dark_mode ? "dark" : "light"); } catch {}
+  const b = document.getElementById("banner"); b.hidden = !f.banner; b.textContent = f.banner || "";
+  const tag = document.getElementById("envtag"); tag.textContent = CTX.env; tag.className = "envtag " + CTX.env;
+  renderViewAs();
+}
+
+function renderViewAs() {
+  const f = CTX.flags;
+  const who = CTX.role === "staff" ? "staff" : CTX.plan === "beta" ? "beta" : "customer";
+  const collapsed = localStorage.getItem("harbor.viewas.min") === "1";
+  const html = `<div class="t"><span>Viewing as</span><button onclick="toggleViewAs()">${collapsed ? "show flags" : "hide"}</button></div>
+    <div class="seg">${[["customer","Customer"],["beta","Beta tester"],["staff","Staff"]].map(([k, n]) => `<button class="${k === who ? "on" : ""}" onclick="viewAs('${k}')">${n}</button>`).join("")}</div>
+    ${collapsed ? "" : `<div class="fl">What Flagsmith (${esc(CTX.env)}) says for you:<br>
+      <code>free_shipping_banner</code> ${f.banner ? "on" : "off"}<br>
+      <code>dark_mode</code> ${f.dark_mode ? "on" : "off"}<br>
+      <code>new_checkout</code> ${esc(f.checkout)}${f.source !== "flagsmith" ? "<br><b>Flagsmith unreachable: safe defaults</b>" : ""}</div>`}`;
+  const el = document.getElementById("viewas");
+  if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }  // don't replace buttons under the cursor
+}
+function toggleViewAs() { try { localStorage.setItem("harbor.viewas.min", localStorage.getItem("harbor.viewas.min") === "1" ? "0" : "1"); } catch {} renderViewAs(); }
+async function viewAs(k) {
+  const body = k === "staff" ? { role: "staff", plan: "standard" } : k === "beta" ? { role: "customer", plan: "beta" } : { role: "customer", plan: "standard" };
+  await fetch("/api/viewing-as", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  await loadContext(); route();
+}
+
+// ---------------- pages ----------------
+function home() {
+  view.innerHTML = `<section class="hero"><h1>Goods for slow mornings.</h1><p>Mugs, throws and small things that make a home feel like a harbour. Made to last, packed without plastic.</p></section>
+    <div class="grid">${PRODUCTS.map(p => `<div class="card"><div class="img" style="background:${p.tint}">${svg(p.icon)}</div>
+      <div class="name">${esc(p.name)}</div><div class="row"><span>${money(p.price)}</span><button class="add" onclick="add(${p.id})">Add</button></div></div>`).join("")}</div>`;
+}
+
+function bagLines() { const b = bag.get(); return Object.entries(b).map(([id, n]) => [PRODUCTS.find(p => p.id === Number(id)), n]).filter(([p]) => p); }
+const subtotal = () => bagLines().reduce((s, [p, n]) => s + p.price * n, 0);
+function summaryHTML(extra = "") {
+  const lines = bagLines(), sub = subtotal(), ship = sub >= 50 || !sub ? 0 : 6;
+  return `<div class="summary"><div style="font-weight:600;margin-bottom:8px">Order summary</div>
+    ${lines.map(([p, n]) => `<div class="ln"><span>${esc(p.name)} × ${n}</span><b>${money(p.price * n)}</b></div>`).join("")}
+    <div class="ln" style="border-top:1px solid var(--line);margin-top:8px;padding-top:10px"><span>Shipping</span><b>${ship ? money(ship) : "Free"}</b></div>
+    <div class="ln"><span>Total</span><b>${money(sub + ship)}</b></div>${extra}</div>`;
+}
+
+const SHIP = `<fieldset><legend>Shipping</legend><label>Full name<input autocomplete="off" value="Alex Morgan"></label>
+  <label>Address<input autocomplete="off" value="12 Quay Street"></label><div class="two"><label>City<input autocomplete="off" value="Bristol"></label><label>Postcode<input autocomplete="off" value="BS1 4DJ"></label></div></fieldset>`;
+const PAY = `<fieldset><legend>Payment</legend><label>Method<select><option>Test card (no real payment)</option><option>Pay on delivery</option></select></label>
+  <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">Demo store: no payment details are collected.</p></fieldset>`;
+
+let step = 1, stepsSeen = 1;
+async function checkout() {
+  if (!bagLines().length) { view.innerHTML = `<div class="done-box"><h1>Your bag is empty</h1><p><a class="btn ghost" href="/">Back to the shop</a></p></div>`; return; }
+  const variant = CTX.flags.checkout;
+  fetch("/api/checkout/start", { method: "POST" });
+  step = 1; stepsSeen = 1;
+  if (variant === "one_page") {
+    view.innerHTML = `<div class="co"><div><h1>Checkout</h1><div class="steps"><span class="on">One page</span></div>${SHIP}${PAY}
+      <button class="btn" onclick="placeOrder()">Place order</button></div>${summaryHTML()}</div>`;
+  } else renderSteps();
+}
+function renderSteps() {
+  const names = ["Shipping", "Payment", "Review"];
+  const body = step === 1 ? SHIP : step === 2 ? PAY : `<fieldset><legend>Review</legend><p style="margin:0 0 12px;color:var(--ink-2)">Shipping to Alex Morgan, 12 Quay Street, Bristol. Paying by test card.</p></fieldset>`;
+  view.innerHTML = `<div class="co"><div><h1>Checkout</h1><div class="steps">${names.map((n, i) => `<span class="${i + 1 < step ? "done" : i + 1 === step ? "on" : ""}">${i + 1}. ${n}</span>`).join("")}</div>
+    ${body}<div style="display:flex;gap:10px">${step > 1 ? `<button class="btn ghost" onclick="step--;renderSteps()">Back</button>` : ""}
+    ${step < 3 ? `<button class="btn" onclick="step++;stepsSeen=Math.max(stepsSeen,step);renderSteps()">Continue</button>` : `<button class="btn" onclick="placeOrder()">Place order</button>`}</div></div>${summaryHTML()}</div>`;
+}
+async function placeOrder() {
+  const items = Object.fromEntries(Object.entries(bag.get()).map(([k, v]) => [k, v]));
+  const r = await (await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items, checkout: CTX.flags.checkout, steps_seen: CTX.flags.checkout === "one_page" ? 1 : stepsSeen }) })).json();
+  bag.set({}); renderBag();
+  history.pushState({}, "", "/order/" + r.order); orderDone(r.order, r.total);
+}
+function orderDone(id, total) {
+  view.innerHTML = `<div class="done-box">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>'}
+    <h1>Thank you!</h1><p style="color:var(--ink-2)">Order <b>${esc(id)}</b>${total ? ` · ${money(total)}` : ""} is on its way.</p><p><a class="btn ghost" href="/">Keep browsing</a></p></div>`;
+}
+
+// ---------------- bag ----------------
+function add(id) { const b = bag.get(); b[id] = (b[id] || 0) + 1; bag.set(b); renderBag(); toast("Added to your bag"); }
+function removeItem(id) { const b = bag.get(); delete b[id]; bag.set(b); renderBag(); }
+function renderBag() {
+  const lines = bagLines(), n = lines.reduce((s, [, q]) => s + q, 0);
+  const c = document.getElementById("count"); c.hidden = !n; c.textContent = n;
+  document.getElementById("subtotal").textContent = money(subtotal());
+  document.getElementById("tocheckout").disabled = !n;
+  document.getElementById("items").innerHTML = lines.length ? lines.map(([p, q]) => `<div class="line"><div class="thumb" style="background:${p.tint}">${svg(p.icon)}</div>
+    <div><div style="font-weight:500;font-size:14px">${esc(p.name)}</div><div style="color:var(--muted);font-size:13px">Qty ${q} · ${money(p.price * q)}</div></div>
+    <button class="add" onclick="removeItem(${p.id})">Remove</button></div>`).join("") : `<p style="color:var(--muted);padding:30px 0;text-align:center">Your bag is empty.</p>`;
+}
+const openBag = () => document.body.classList.add("bag-open");
+const closeBag = () => document.body.classList.remove("bag-open");
+function goCheckout() { closeBag(); history.pushState({}, "", "/checkout"); route(); }
+
+function route() {
+  const p = location.pathname, m = p.match(/^\/order\/([\w-]+)/);
+  if (p === "/checkout") checkout(); else if (m) orderDone(m[1]); else home();
+}
+window.addEventListener("popstate", route);
+(async () => {
+  PRODUCTS = (await (await fetch("/api/products")).json()).products;
+  await loadContext(); renderBag(); route();
+  setInterval(async () => { const before = JSON.stringify(CTX.flags); await loadContext(); if (JSON.stringify(CTX.flags) !== before && location.pathname === "/") route(); }, 5000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "create-segment",
+   "cat": "flagsmith-tools",
+   "pass": true,
+   "checks": [
+    {
+     "check": "tool-card",
+     "ok": true,
+     "detail": "want a create_project_segment card; got ['create_project_segment: project_pk=2, name=\"german_users\", rules=[{\"type\": \"ALL\", \"rules\": [{\"type\": \"ALL']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    47.2
+   ],
+   "transcript": [
+    {
+     "user": "create a segment called german_users for users whose country is Germany",
+     "agent": [
+      "\u2192 Flagsmith tools agent",
+      "This changes Flagsmith, so it waits for you: check the details and press Apply. Flagsmith will check your permissions when it runs.",
+      "Card #1 is ready: create_project_segment: project_pk=2, name=\"german_users\", rules=[{\"type\": \"ALL\", \"rules\": [{\"type\": \"ALL. Nothing changes until you press Apply."
+     ],
+     "seconds": 47.2
+    }
+   ],
+   "cards": [
+    {
+     "summary": "create_project_segment: project_pk=2, name=\"german_users\", rules=[{\"type\": \"ALL\", \"rules\": [{\"type\": \"ALL",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "metric-not-segment",
+   "cat": "experiments",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-mentions",
+     "ok": true,
+     "detail": "one of ['environment']"
+    },
+    {
+     "check": "asks",
+     "ok": true,
+     "detail": "asked a question"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    5.2
+   ],
+   "transcript": [
+    {
+     "user": "create a metric called test for me",
+     "agent": [
+      "\u2192 Experiments agent",
+      "Which environment is the metric \u201ctest\u201d for? Metrics belong to one environment; you can create them in Development (it needs environment admin).\n\u27e8options:Development|Production\u27e9"
+     ],
+     "seconds": 5.2
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "metric-card",
+   "cat": "experiments",
+   "pass": true,
+   "checks": [
+    {
+     "check": "experiment-card",
+     "ok": true,
+     "detail": "want an experiment card {'env': 'Development'}; got ['metric \u201ctest\u201d in Development']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    31.9
+   ],
+   "transcript": [
+    {
+     "user": "create a metric called test in development for the event purchase_completed",
+     "agent": [
+      "\u2192 Experiments agent",
+      "Here's the metric. Check it and press Apply.",
+      "Card #1 is ready: metric \u201ctest\u201d in Development. Nothing changes until you press Apply."
+     ],
+     "seconds": 31.9
+    }
+   ],
+   "cards": [
+    {
+     "summary": "metric \u201ctest\u201d in Development",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "schema-card-variation",
+   "cat": "flagsmith-tools",
+   "pass": false,
+   "checks": [
+    {
+     "check": "tool-card",
+     "ok": false,
+     "detail": "want a create_feature_multivariate_option card; got ['new_checkout: show \u201cone_page\u201d to 0% of users in Development (the rest keep the default)']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    43.2
+   ],
+   "transcript": [
+    {
+     "user": "add a variation called two_step to new_checkout",
+     "agent": [
+      "\u2192 Change agent",
+      "Card #1 is ready: new_checkout: show \u201cone_page\u201d to 0% of users in Development (the rest keep the default). Nothing changes until you press Apply."
+     ],
+     "seconds": 43.2
+    }
+   ],
+   "cards": [
+    {
+     "summary": "new_checkout: show \u201cone_page\u201d to 0% of users in Development (the rest keep the default)",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  }
+ ]
+}

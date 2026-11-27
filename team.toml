@@ -1,0 +1,97 @@
+# The Shipyard team. scripts/setup_flagsmith.py creates these people in Flagsmith with the
+# rights of their role; the assistants use the rest (time zones, on-call) to route requests.
+# Times are 24h in each person's own time zone.
+
+[roles.developer]
+description = "Builds features. Owns Development; can only view Production."
+admin_envs = ["Development"]            # environment admin: needed for experiments
+project = ["VIEW_PROJECT", "CREATE_FEATURE", "MANAGE_SEGMENTS"]
+[roles.developer.env]
+Development = ["VIEW_ENVIRONMENT", "UPDATE_FEATURE_STATE", "MANAGE_SEGMENT_OVERRIDES", "MANAGE_IDENTITIES", "VIEW_IDENTITIES"]
+Production = ["VIEW_ENVIRONMENT", "VIEW_IDENTITIES"]
+
+[roles.sre]
+description = "Runs Production. Owns Production; can change Development. Can delete flags (a delete hits every environment)."
+admin_envs = ["Production"]
+project = ["VIEW_PROJECT", "MANAGE_SEGMENTS", "DELETE_FEATURE"]   # deleting a flag removes it everywhere, so only SREs
+[roles.sre.env]
+Development = ["VIEW_ENVIRONMENT", "UPDATE_FEATURE_STATE", "MANAGE_SEGMENT_OVERRIDES", "VIEW_IDENTITIES"]
+Production = ["VIEW_ENVIRONMENT", "UPDATE_FEATURE_STATE", "MANAGE_SEGMENT_OVERRIDES", "MANAGE_IDENTITIES", "VIEW_IDENTITIES"]
+
+# ---- developers ----
+[[people]]
+key = "flag"
+name = "Flag Shipworth"
+role = "developer"
+timezone = "Asia/Kolkata"
+working_hours = "09:00-18:00"
+focus = ["checkout", "payments"]
+
+[[people]]
+key = "commit"
+name = "Commit Pushington"
+role = "developer"
+timezone = "Europe/London"
+working_hours = "09:00-17:30"
+focus = ["search", "catalog"]
+
+[[people]]
+key = "merge"
+name = "Merge Conflicto"
+role = "developer"
+timezone = "America/New_York"
+working_hours = "10:00-19:00"
+focus = ["accounts", "login"]
+
+[[people]]
+key = "debug"
+name = "Debug Malone"
+role = "developer"
+timezone = "Asia/Kolkata"
+working_hours = "12:00-21:00"
+focus = ["mobile", "notifications"]
+
+# ---- SREs ----
+[[people]]
+key = "smith"
+name = "Smith Rollbackson"
+role = "sre"
+timezone = "Asia/Kolkata"
+working_hours = "09:00-18:00"
+focus = ["checkout", "payments", "edge"]
+
+[[people]]
+key = "patch"
+name = "Patch Hotfixley"
+role = "sre"
+timezone = "Europe/London"
+working_hours = "08:00-16:30"
+focus = ["databases", "search"]
+
+[[people]]
+key = "hotfix"
+name = "Hotfix McPager"
+role = "sre"
+timezone = "America/Los_Angeles"
+working_hours = "09:00-17:00"
+focus = ["accounts", "login", "mobile"]
+
+[[people]]
+key = "revert"
+name = "Revert Nightowl"
+role = "sre"
+timezone = "Asia/Kolkata"
+working_hours = "20:00-04:00"
+focus = ["incidents", "edge"]
+
+# ---- on-call rota (SREs) ----
+# Shifts repeat daily, in Asia/Kolkata (IST) so the demo is easy to follow.
+# The assistants pick whoever is on call now, then fall back to other SREs who are active.
+[oncall]
+timezone = "Asia/Kolkata"
+shifts = [
+  { who = "smith",  from = "09:00", to = "17:00" },
+  { who = "patch",  from = "13:30", to = "21:30" },   # overlaps Smith: London daytime
+  { who = "revert", from = "20:00", to = "04:00" },
+  { who = "hotfix", from = "22:30", to = "06:30" },   # US daytime
+]

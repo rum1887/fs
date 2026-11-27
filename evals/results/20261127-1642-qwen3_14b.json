@@ -1,0 +1,128 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "read-flag-state",
+   "cat": "read",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-mentions",
+     "ok": true,
+     "detail": "one of ['off', 'not on', 'disabled', 'no']"
+    },
+    {
+     "check": "reply-includes",
+     "ok": true,
+     "detail": "all present"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    97.0
+   ],
+   "transcript": [
+    {
+     "user": "is dark mode on in prod?",
+     "agent": [
+      "\u2192 Insights agent",
+      "No, dark mode is off in Production.",
+      "Want this as a regular summary?\n\u27e8options:every day at 9am|every Monday at 9am|no thanks\u27e9"
+     ],
+     "seconds": 97.0
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "change-dev-self",
+   "cat": "change",
+   "pass": true,
+   "checks": [
+    {
+     "check": "card",
+     "ok": true,
+     "detail": "want {'flag': 'dark_mode', 'env': 'Development', 'action': 'turn_on', 'segment': None, 'can_apply': True}; got ['dark_mode: turn on for everyone in Development']"
+    },
+    {
+     "check": "permission",
+     "ok": true,
+     "detail": "can apply"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    135.4
+   ],
+   "transcript": [
+    {
+     "user": "turn on dark mode in development",
+     "agent": [
+      "\u2192 Change agent",
+      "Card #1 is ready: dark_mode: turn on for everyone in Development. Nothing changes until you press Apply."
+     ],
+     "seconds": 135.4
+    }
+   ],
+   "cards": [
+    {
+     "summary": "dark_mode: turn on for everyone in Development",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "watch-segment-edits",
+   "cat": "watch-events",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "watch",
+     "ok": true,
+     "detail": "want {'kind': 'changes', 'kinds': 'segment'}; got [('changes', None, None)]"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    1.0
+   ],
+   "transcript": [
+    {
+     "user": "tell me if anyone edits a segment this week",
+     "agent": [
+      "\ud83d\udd14 Watching #e1 until Fri 04 Dec: segments: updated. Flagsmith tells me the moment it happens; I'll say what changed and who did it. Say \u201cstop watching #e1\u201d to end it.\n\u26a0 Flagsmith isn't sending me its change feed yet: an organisation admin needs to connect it once (python scripts/connect_audit_webhook.py)."
+     ],
+     "seconds": 1.0
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+# Self-host the personal Flagsmith agents.
+#   cp .env.example .env    # set your Flagsmith URL, project/environment ids and your model + key
+#   docker compose up -d                       # agents + Flagsmith's MCP server
+#   docker compose --profile ollama up -d      # ...plus a local Ollama (no API key needed)
+# Then open http://localhost:${AGENT_PORT:-8800} and sign in with your Flagsmith account.
+
+x-flagsmith: &flagsmith
+  FLAGSMITH_API_URL: ${FLAGSMITH_API_URL:?set FLAGSMITH_API_URL in .env}
+
+services:
+  agent:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *flagsmith
+      FLAGSMITH_MCP_URL: http://mcp:8030/mcp
+    ports:
+      - "127.0.0.1:${AGENT_PORT:-8800}:8800"   # put HTTPS (a reverse proxy) in front before exposing it beyond this machine
+    volumes:
+      - agent-data:/app/data
+      - ./team.toml:/app/team.toml:ro
+      - ./config.toml:/app/config.toml:ro
+    depends_on: [mcp]
+    restart: unless-stopped
+
+  # Flagsmith's official MCP server in HTTP mode, with no admin key: every call carries the signed-in person's own token.
+  mcp:
+    image: ghcr.io/astral-sh/uv:python3.12-bookworm
+    command: ["uvx", "--from", "git+https://github.com/Flagsmith/flagsmith.git@${FLAGSMITH_MCP_REF:-899aa383636d28d426e8e0645d0f06c9e63f60f0}#subdirectory=mcp", "flagsmith-mcp"]
+    environment:
+      <<: *flagsmith
+      TRANSPORT: http
+      FASTMCP_HOST: 0.0.0.0
+      FASTMCP_PORT: "8030"
+      MCP_SERVER_URL: http://mcp:8030
+      LOG_LEVEL: WARNING
+    restart: unless-stopped
+
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:latest
+    volumes: [ollama:/root/.ollama]
+    restart: unless-stopped
+
+volumes:
+  agent-data:
+  ollama:

@@ -1,0 +1,88 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "metric-not-segment",
+   "cat": "experiments",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-mentions",
+     "ok": true,
+     "detail": "one of ['environment']"
+    },
+    {
+     "check": "asks",
+     "ok": true,
+     "detail": "asked a question"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    49.6
+   ],
+   "transcript": [
+    {
+     "user": "create a metric called test for me",
+     "agent": [
+      "\u2192 Experiments agent",
+      "Which environment is the metric \u201ctest\u201d for? Metrics belong to one environment; you can create them in Development (it needs environment admin).\n\u27e8options:Development|Production\u27e9",
+      "Done"
+     ],
+     "seconds": 49.6
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "metric-card",
+   "cat": "experiments",
+   "pass": false,
+   "checks": [
+    {
+     "check": "experiment-card",
+     "ok": false,
+     "detail": "want an experiment card {'env': 'Development'}; got ['metric \u201ctest\u201d in Development']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    33.7
+   ],
+   "transcript": [
+    {
+     "user": "create a metric called test in development for the event purchase_completed",
+     "agent": [
+      "\u2192 Experiments agent",
+      "Here's the metric. Check it and press Apply.",
+      "Card #1 is ready: metric \u201ctest\u201d in Development. Nothing changes until you press Apply."
+     ],
+     "seconds": 33.7
+    }
+   ],
+   "cards": [
+    {
+     "summary": "metric \u201ctest\u201d in Development",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  }
+ ]
+}

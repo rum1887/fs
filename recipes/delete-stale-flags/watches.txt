@@ -1,0 +1,2 @@
+tell me when a flag goes stale, until I say stop
+tell me when legacy_search_v1 has no reads for 3 days, until I say stop

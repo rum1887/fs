@@ -1,0 +1,12 @@
+.flagsmith-users.env
+.env
+config.toml
+data/
+.venv/
+__pycache__/
+.ldap.env
+.DS_Store
+*.vsix
+*.log
+node_modules/
+.pytest_cache/

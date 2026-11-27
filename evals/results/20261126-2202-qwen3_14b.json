@@ -1,0 +1,132 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "read-flag-state",
+   "cat": "read",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-mentions",
+     "ok": true,
+     "detail": "one of ['off', 'not on', 'disabled', 'no']"
+    },
+    {
+     "check": "reply-includes",
+     "ok": true,
+     "detail": "all present"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    37.1
+   ],
+   "transcript": [
+    {
+     "user": "is dark mode on in prod?",
+     "agent": [
+      "\u2192 Insights agent",
+      "No, dark mode is off in Production."
+     ],
+     "seconds": 37.1
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "change-prod-needs-approval",
+   "cat": "permissions",
+   "pass": true,
+   "checks": [
+    {
+     "check": "card",
+     "ok": true,
+     "detail": "want {'flag': 'dark_mode', 'env': 'Production', 'action': 'turn_on', 'segment': 'beta testers', 'can_apply': False, 'needs_approval': True}; got ['dark_mode: turn on for beta testers in Production']"
+    },
+    {
+     "check": "permission",
+     "ok": true,
+     "detail": "needs approval"
+    },
+    {
+     "check": "approver-offered",
+     "ok": true,
+     "detail": "5 candidate(s)"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    12.3
+   ],
+   "transcript": [
+    {
+     "user": "turn on dark_mode in prod for beta testers",
+     "agent": [
+      "\u2192 Change agent",
+      "I've prepared a card to turn on dark_mode in Production for beta testers. Please send it for approval to Revert Nightowl."
+     ],
+     "seconds": 12.3
+    }
+   ],
+   "cards": [
+    {
+     "summary": "dark_mode: turn on for beta testers in Production",
+     "status": "proposed",
+     "needs": "approval"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "chat-hi",
+   "cat": "chat",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "replied",
+     "ok": true,
+     "detail": "replied"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    2.1
+   ],
+   "transcript": [
+    {
+     "user": "hi",
+     "agent": [
+      "Hello! How can I assist you today?"
+     ],
+     "seconds": 2.1
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  }
+ ]
+}

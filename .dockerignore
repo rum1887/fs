@@ -1,0 +1,6 @@
+.venv
+data
+.env
+.flagsmith-users.env
+tests
+**/__pycache__

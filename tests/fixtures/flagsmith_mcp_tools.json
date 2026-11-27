@@ -1,0 +1,4836 @@
+[
+ {
+  "name": "list_environments",
+  "description": "Lists all environments the user has access to",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "project": {
+     "type": "integer",
+     "description": "ID of the project to filter by."
+    }
+   },
+   "required": []
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_environment_feature_change_request",
+  "description": "Creates a new change request for feature flag modifications in an environment.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "title": {
+     "type": "string",
+     "maxLength": 500
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "feature_states": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "feature": {
+        "type": "integer"
+       },
+       "feature_segment": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "enabled": {
+        "type": "boolean"
+       },
+       "feature_state_value": {
+        "properties": {
+         "type": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "int",
+             "unicode",
+             "bool"
+            ],
+            "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+           },
+           {
+            "enum": [
+             ""
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "string_value": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "maxLength": 20000
+         },
+         "integer_value": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "maximum": 2147483647.0,
+          "minimum": -2147483648.0
+         },
+         "boolean_value": {
+          "type": [
+           "boolean",
+           "null"
+          ]
+         }
+        },
+        "type": "object"
+       },
+       "multivariate_feature_state_values": {
+        "items": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "multivariate_feature_option": {
+           "type": "integer"
+          },
+          "percentage_allocation": {
+           "type": "number",
+           "maximum": 100.0,
+           "minimum": 0.0,
+           "format": "double"
+          }
+         },
+         "type": "object",
+         "required": [
+          "multivariate_feature_option",
+          "percentage_allocation"
+         ]
+        },
+        "type": "array"
+       },
+       "live_from": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       }
+      },
+      "type": "object",
+      "required": [
+       "feature"
+      ],
+      "description": "Adds nested create feature"
+     },
+     "type": "array"
+    },
+    "deleted_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "environment": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "committed_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "approvals": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "user": {
+        "type": "integer"
+       },
+       "approved_at": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       }
+      },
+      "type": "object",
+      "required": [
+       "user"
+      ],
+      "description": "Adds nested create feature"
+     },
+     "type": "array"
+    },
+    "user": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "committed_by": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "group_assignments": {
+     "items": {
+      "properties": {
+       "group": {
+        "type": "integer"
+       }
+      },
+      "type": "object",
+      "required": [
+       "group"
+      ],
+      "description": "Adds nested create feature"
+     },
+     "type": "array"
+    },
+    "environment_feature_versions": {
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     },
+     "type": "array"
+    },
+    "change_sets": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "feature": {
+        "type": "integer"
+       },
+       "live_from": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "feature_states_to_update": {
+        "type": "array",
+        "description": "List of feature states to update as part of this change."
+       },
+       "feature_states_to_create": {
+        "type": "array",
+        "description": "List of feature states to create as part of this change."
+       },
+       "segment_ids_to_delete_overrides": {
+        "items": {
+         "type": "integer"
+        },
+        "type": "array",
+        "description": "List of segment IDs for which the overrides should be deleted as part of this change."
+       }
+      },
+      "type": "object",
+      "required": [
+       "feature",
+       "feature_states_to_create",
+       "feature_states_to_update",
+       "segment_ids_to_delete_overrides"
+      ],
+      "description": "Adds nested create feature"
+     },
+     "type": [
+      "array",
+      "null"
+     ]
+    },
+    "ignore_conflicts": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "feature_states",
+    "title"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "list_metrics",
+  "description": "(Beta) Lists experiment metrics for an environment. Supports search by name via the q parameter.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "page_size": {
+     "type": "integer",
+     "description": "Number of results to return per page."
+    },
+    "q": {
+     "type": "string",
+     "description": "Search metrics by name."
+    }
+   },
+   "required": [
+    "environment_api_key"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_metric",
+  "description": "(Beta) Creates a metric with name, description, aggregation type, expected direction, and event definition.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 255
+    },
+    "description": {
+     "type": "string"
+    },
+    "aggregation": {
+     "type": "string",
+     "enum": [
+      "count",
+      "sum",
+      "mean",
+      "occurrence"
+     ],
+     "description": "* `count` - Count\n* `sum` - Sum\n* `mean` - Mean\n* `occurrence` - Occurrence (event happened at least once)"
+    },
+    "direction": {
+     "type": "string",
+     "enum": [
+      "up",
+      "down",
+      "informational"
+     ],
+     "description": "* `up` - Higher is better\n* `down` - Lower is better\n* `informational` - Informational only"
+    },
+    "experiments": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string"
+       }
+      },
+      "type": "object",
+      "required": [
+       "id",
+       "name",
+       "status"
+      ],
+      "description": "A lightweight view of an experiment using a metric, as returned in the\nmetric's ``experiments`` field."
+     },
+     "type": "array"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "definition",
+    "name"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "get_metric",
+  "description": "(Beta) Retrieves details of a specific metric, including which experiments use it.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this metric."
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "id"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "update_metric",
+  "description": "(Beta) Updates a metric's properties.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "id__path": {
+     "type": "integer",
+     "description": "A unique integer value identifying this metric. (Path parameter)"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 255
+    },
+    "description": {
+     "type": "string"
+    },
+    "aggregation": {
+     "type": "string",
+     "enum": [
+      "count",
+      "sum",
+      "mean",
+      "occurrence"
+     ],
+     "description": "* `count` - Count\n* `sum` - Sum\n* `mean` - Mean\n* `occurrence` - Occurrence (event happened at least once)"
+    },
+    "direction": {
+     "type": "string",
+     "enum": [
+      "up",
+      "down",
+      "informational"
+     ],
+     "description": "* `up` - Higher is better\n* `down` - Lower is better\n* `informational` - Informational only"
+    },
+    "experiments": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "name": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string"
+       }
+      },
+      "type": "object",
+      "required": [
+       "id",
+       "name",
+       "status"
+      ],
+      "description": "A lightweight view of an experiment using a metric, as returned in the\nmetric's ``experiments`` field."
+     },
+     "type": "array"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "id__path",
+    "definition",
+    "name"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "list_experiments",
+  "description": "(Beta) Lists experiments for an environment. Supports filtering by status and searching by experiment or feature name.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "page_size": {
+     "type": "integer",
+     "description": "Number of results to return per page."
+    },
+    "q": {
+     "type": "string",
+     "description": "Search by experiment or feature name."
+    },
+    "status": {
+     "type": "string",
+     "description": "Filter by experiment status (DRAFT, RUNNING, PAUSED, COMPLETED)."
+    }
+   },
+   "required": [
+    "environment_api_key"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_experiment",
+  "description": "(Beta) Creates an experiment for a multivariate feature. Metrics can be attached inline. Only one active experiment per feature is allowed.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "feature": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 255
+    },
+    "hypothesis": {
+     "type": "string"
+    },
+    "status": {
+     "allOf": [
+      {
+       "type": "string",
+       "enum": [
+        "created",
+        "running",
+        "paused",
+        "completed"
+       ],
+       "description": "* `created` - Created\n* `running` - Running\n* `paused` - Paused\n* `completed` - Completed"
+      }
+     ]
+    },
+    "metrics": {
+     "items": {
+      "properties": {
+       "metric": {
+        "type": "string"
+       },
+       "expected_direction": {
+        "type": "string",
+        "enum": [
+         "increase",
+         "decrease",
+         "not_increase",
+         "not_decrease"
+        ],
+        "description": "* `increase` - Increase\n* `decrease` - Decrease\n* `not_increase` - Should not increase\n* `not_decrease` - Should not decrease"
+       }
+      },
+      "type": "object",
+      "required": [
+       "expected_direction",
+       "metric"
+      ]
+     },
+     "type": "array"
+    },
+    "experiment_rollout": {
+     "allOf": [
+      {
+       "properties": {
+        "enabled": {
+         "type": "boolean"
+        },
+        "rollout_percentage": {
+         "type": "number",
+         "maximum": 100.0,
+         "minimum": 0.0,
+         "format": "double"
+        },
+        "feature_state_value": {
+         "properties": {
+          "type": {
+           "type": "string",
+           "enum": [
+            "integer",
+            "string",
+            "boolean"
+           ],
+           "description": "* `integer` - integer\n* `string` - string\n* `boolean` - boolean"
+          },
+          "value": {
+           "type": "string"
+          }
+         },
+         "type": "object",
+         "required": [
+          "type",
+          "value"
+         ]
+        },
+        "multivariate_feature_state_values": {
+         "items": {
+          "properties": {
+           "multivariate_feature_option": {
+            "type": "integer"
+           },
+           "percentage_allocation": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "format": "double"
+           }
+          },
+          "type": "object",
+          "required": [
+           "multivariate_feature_option",
+           "percentage_allocation"
+          ]
+         },
+         "type": "array"
+        },
+        "audience": {
+         "properties": {
+          "match": {
+           "allOf": [
+            {
+             "type": "string",
+             "enum": [
+              "any",
+              "all"
+             ],
+             "description": "* `any` - Any\n* `all` - All"
+            }
+           ],
+           "default": "any"
+          },
+          "segment_ids": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array",
+           "maxItems": 1
+          }
+         },
+         "type": "object",
+         "required": [
+          "segment_ids"
+         ]
+        }
+       },
+       "type": "object",
+       "required": [
+        "enabled",
+        "feature_state_value",
+        "multivariate_feature_state_values",
+        "rollout_percentage"
+       ]
+      }
+     ]
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "started_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "ended_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "rollout_decision": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "control",
+        "variant",
+        "disable"
+       ],
+       "description": "* `control` - Control\n* `variant` - Variant\n* `disable` - Disable"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "rollout_variant": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "feature",
+    "hypothesis",
+    "name"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "get_experiment",
+  "description": "(Beta) Retrieves experiment details including feature configuration, attached metrics, and rollout state.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "experiment_id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this experiment."
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "experiment_id"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "update_experiment",
+  "description": "(Beta) Updates an experiment's name or its hypothesis.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "experiment_id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this experiment."
+    },
+    "id": {
+     "type": "integer"
+    },
+    "feature": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 255
+    },
+    "hypothesis": {
+     "type": "string"
+    },
+    "status": {
+     "allOf": [
+      {
+       "type": "string",
+       "enum": [
+        "created",
+        "running",
+        "paused",
+        "completed"
+       ],
+       "description": "* `created` - Created\n* `running` - Running\n* `paused` - Paused\n* `completed` - Completed"
+      }
+     ]
+    },
+    "metrics": {
+     "items": {
+      "properties": {
+       "metric": {
+        "type": "string"
+       },
+       "expected_direction": {
+        "type": "string",
+        "enum": [
+         "increase",
+         "decrease",
+         "not_increase",
+         "not_decrease"
+        ],
+        "description": "* `increase` - Increase\n* `decrease` - Decrease\n* `not_increase` - Should not increase\n* `not_decrease` - Should not decrease"
+       }
+      },
+      "type": "object",
+      "required": [
+       "expected_direction",
+       "metric"
+      ]
+     },
+     "type": "array"
+    },
+    "experiment_rollout": {
+     "allOf": [
+      {
+       "properties": {
+        "enabled": {
+         "type": "boolean"
+        },
+        "rollout_percentage": {
+         "type": "number",
+         "maximum": 100.0,
+         "minimum": 0.0,
+         "format": "double"
+        },
+        "feature_state_value": {
+         "properties": {
+          "type": {
+           "type": "string",
+           "enum": [
+            "integer",
+            "string",
+            "boolean"
+           ],
+           "description": "* `integer` - integer\n* `string` - string\n* `boolean` - boolean"
+          },
+          "value": {
+           "type": "string"
+          }
+         },
+         "type": "object",
+         "required": [
+          "type",
+          "value"
+         ]
+        },
+        "multivariate_feature_state_values": {
+         "items": {
+          "properties": {
+           "multivariate_feature_option": {
+            "type": "integer"
+           },
+           "percentage_allocation": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "format": "double"
+           }
+          },
+          "type": "object",
+          "required": [
+           "multivariate_feature_option",
+           "percentage_allocation"
+          ]
+         },
+         "type": "array"
+        },
+        "audience": {
+         "properties": {
+          "match": {
+           "allOf": [
+            {
+             "type": "string",
+             "enum": [
+              "any",
+              "all"
+             ],
+             "description": "* `any` - Any\n* `all` - All"
+            }
+           ],
+           "default": "any"
+          },
+          "segment_ids": {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array",
+           "maxItems": 1
+          }
+         },
+         "type": "object",
+         "required": [
+          "segment_ids"
+         ]
+        }
+       },
+       "type": "object",
+       "required": [
+        "enabled",
+        "feature_state_value",
+        "multivariate_feature_state_values",
+        "rollout_percentage"
+       ]
+      }
+     ]
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "started_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "ended_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "rollout_decision": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "control",
+        "variant",
+        "disable"
+       ],
+       "description": "* `control` - Control\n* `variant` - Variant\n* `disable` - Disable"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "rollout_variant": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "experiment_id",
+    "feature",
+    "hypothesis",
+    "name"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "get_experiment_exposures",
+  "description": "(Beta) Retrieves variant exposure counts for an experiment. Returns null if not yet computed.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "experiment_id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this experiment."
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "experiment_id"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "get_experiment_results",
+  "description": "(Beta) Retrieves statistical results for an experiment's metrics. Returns null if not yet computed.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "experiment_id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this experiment."
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "experiment_id"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_segment_override",
+  "description": "Creates a segment override for a feature in an environment in a single call, setting both the segment binding and its value. Applies to environments without v2 feature versioning (use_v2_feature_versioning: false).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "feature_pk": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "feature": {
+     "type": "integer"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "feature_state_value": {
+     "properties": {
+      "type": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "int",
+          "unicode",
+          "bool"
+         ],
+         "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+        },
+        {
+         "enum": [
+          ""
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "string_value": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 20000
+      },
+      "integer_value": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "maximum": 2147483647.0,
+       "minimum": -2147483648.0
+      },
+      "boolean_value": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     },
+     "type": "object"
+    },
+    "feature_segment": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "segment": {
+         "type": "integer"
+        },
+        "priority": {
+         "type": "integer",
+         "minimum": 0.0
+        },
+        "uuid": {
+         "type": "string",
+         "format": "uuid"
+        }
+       },
+       "type": "object",
+       "required": [
+        "segment"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "deleted_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "live_from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "environment": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "identity": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "change_request": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "multivariate_feature_state_values": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "multivariate_feature_option": {
+        "type": "integer"
+       },
+       "percentage_allocation": {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "format": "double"
+       }
+      },
+      "type": "object",
+      "required": [
+       "multivariate_feature_option",
+       "percentage_allocation"
+      ]
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "feature_pk",
+    "feature_state_value"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "update_environment_feature_state",
+  "description": "Updates a feature state in an environment, including enabled status and value. Applies to environments without v2 feature versioning (use_v2_feature_versioning: false).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_api_key": {
+     "type": "string"
+    },
+    "id__path": {
+     "type": "integer",
+     "description": "A unique integer value identifying this feature state. (Path parameter)"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "feature_state_value": {
+     "type": [
+      "string",
+      "integer",
+      "number",
+      "boolean",
+      "null"
+     ]
+    },
+    "multivariate_feature_state_values": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "multivariate_feature_option": {
+        "type": "integer"
+       },
+       "percentage_allocation": {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "format": "double"
+       }
+      },
+      "type": "object",
+      "required": [
+       "multivariate_feature_option",
+       "percentage_allocation"
+      ]
+     },
+     "type": "array"
+    },
+    "identifier": {
+     "type": "string",
+     "description": "Can be passed as an alternative to `identity`"
+    },
+    "deleted_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "live_from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "version": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "feature": {
+     "type": "integer"
+    },
+    "environment": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "identity": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "feature_segment": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "change_request": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "environment_feature_version": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "uuid"
+    }
+   },
+   "required": [
+    "environment_api_key",
+    "id__path",
+    "feature"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "list_environment_change_requests",
+  "description": "Retrieves all change requests for an environment.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "committed": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "Filter on the committed status of a change request."
+    },
+    "environment_api_key": {
+     "type": "string"
+    },
+    "feature_id": {
+     "type": "integer",
+     "description": "Filter for a particular feature."
+    },
+    "live_from_after": {
+     "type": "string",
+     "format": "date-time",
+     "description": "Filter change requests due to go live after this datetime."
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "page_size": {
+     "type": "integer",
+     "description": "Number of results to return per page."
+    },
+    "search": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Fuzzy search across Change Request titles."
+    },
+    "segment_id": {
+     "type": "integer",
+     "description": "Filter change requests which match a specific segment id."
+    }
+   },
+   "required": [
+    "environment_api_key"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "get_feature_lifecycle_counts",
+  "description": "Retrieves the count of features in each lifecycle stage for the specified environment.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_pk": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "environment_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "get_environment_feature_versions",
+  "description": "Retrieves version information for a feature flag in a specific environment. Applies to environments with v2 feature versioning (use_v2_feature_versioning: true).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_pk": {
+     "type": "integer"
+    },
+    "feature_pk": {
+     "type": "integer"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "page_size": {
+     "type": "integer",
+     "description": "Number of results to return per page."
+    }
+   },
+   "required": [
+    "environment_pk",
+    "feature_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_environment_feature_version",
+  "description": "Creates a new version for a feature flag in a specific environment. Applies to environments with v2 feature versioning (use_v2_feature_versioning: true).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_pk": {
+     "type": "integer"
+    },
+    "feature_pk": {
+     "type": "integer"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "published": {
+     "type": "boolean"
+    },
+    "live_from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "is_live": {
+     "type": "boolean"
+    },
+    "published_by": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "created_by": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "feature_states_to_create": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "feature": {
+        "type": "integer"
+       },
+       "enabled": {
+        "type": "boolean"
+       },
+       "feature_state_value": {
+        "properties": {
+         "type": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "int",
+             "unicode",
+             "bool"
+            ],
+            "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+           },
+           {
+            "enum": [
+             ""
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "string_value": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "maxLength": 20000
+         },
+         "integer_value": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "maximum": 2147483647.0,
+          "minimum": -2147483648.0
+         },
+         "boolean_value": {
+          "type": [
+           "boolean",
+           "null"
+          ]
+         }
+        },
+        "type": "object"
+       },
+       "feature_segment": {
+        "anyOf": [
+         {
+          "properties": {
+           "id": {
+            "type": "integer"
+           },
+           "segment": {
+            "type": "integer"
+           },
+           "priority": {
+            "type": "integer",
+            "minimum": 0.0
+           },
+           "uuid": {
+            "type": "string",
+            "format": "uuid"
+           }
+          },
+          "type": "object",
+          "required": [
+           "segment"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "deleted_at": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "uuid": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "updated_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "live_from": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "environment": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "identity": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "change_request": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "multivariate_feature_state_values": {
+        "items": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "multivariate_feature_option": {
+           "type": "integer"
+          },
+          "percentage_allocation": {
+           "type": "number",
+           "maximum": 100.0,
+           "minimum": 0.0,
+           "format": "double"
+          }
+         },
+         "type": "object",
+         "required": [
+          "multivariate_feature_option",
+          "percentage_allocation"
+         ]
+        },
+        "type": "array"
+       }
+      },
+      "type": "object",
+      "required": [
+       "feature_state_value"
+      ],
+      "description": "Adds nested create feature"
+     },
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "Array of feature states that will be created in the new version. Note: these can only include segment overrides."
+    },
+    "feature_states_to_update": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "feature": {
+        "type": "integer"
+       },
+       "enabled": {
+        "type": "boolean"
+       },
+       "feature_state_value": {
+        "properties": {
+         "type": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "int",
+             "unicode",
+             "bool"
+            ],
+            "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+           },
+           {
+            "enum": [
+             ""
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "string_value": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "maxLength": 20000
+         },
+         "integer_value": {
+          "type": [
+           "integer",
+           "null"
+          ],
+          "maximum": 2147483647.0,
+          "minimum": -2147483648.0
+         },
+         "boolean_value": {
+          "type": [
+           "boolean",
+           "null"
+          ]
+         }
+        },
+        "type": "object"
+       },
+       "feature_segment": {
+        "anyOf": [
+         {
+          "properties": {
+           "id": {
+            "type": "integer"
+           },
+           "segment": {
+            "type": "integer"
+           },
+           "priority": {
+            "type": "integer",
+            "minimum": 0.0
+           },
+           "uuid": {
+            "type": "string",
+            "format": "uuid"
+           }
+          },
+          "type": "object",
+          "required": [
+           "segment"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "deleted_at": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "uuid": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "created_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "updated_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "live_from": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "environment": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "identity": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "change_request": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "multivariate_feature_state_values": {
+        "items": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "multivariate_feature_option": {
+           "type": "integer"
+          },
+          "percentage_allocation": {
+           "type": "number",
+           "maximum": 100.0,
+           "minimum": 0.0,
+           "format": "double"
+          }
+         },
+         "type": "object",
+         "required": [
+          "multivariate_feature_option",
+          "percentage_allocation"
+         ]
+        },
+        "type": "array"
+       }
+      },
+      "type": "object",
+      "required": [
+       "feature_state_value"
+      ],
+      "description": "Adds nested create feature"
+     },
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "Array of feature states to update in the new version."
+    },
+    "segment_ids_to_delete_overrides": {
+     "items": {
+      "type": "integer"
+     },
+     "type": [
+      "array",
+      "null"
+     ],
+     "description": "List of segment ids for which the segment overrides will be removed in the new version."
+    },
+    "publish_immediately": {
+     "type": "boolean",
+     "description": "Boolean to confirm whether the new version should be publish immediately or not.",
+     "default": false
+    }
+   },
+   "required": [
+    "environment_pk",
+    "feature_pk"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "get_environment_feature_version_states",
+  "description": "Retrieves feature state information for a specific version in an environment. Applies to environments with v2 feature versioning (use_v2_feature_versioning: true).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_feature_version_pk": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "uuid"
+    },
+    "environment_pk": {
+     "type": "integer"
+    },
+    "feature_pk": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "environment_feature_version_pk",
+    "environment_pk",
+    "feature_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_environment_feature_version_state",
+  "description": "Creates a new feature state for a specific version in an environment. Applies to environments with v2 feature versioning (use_v2_feature_versioning: true).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_feature_version_pk": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "uuid"
+    },
+    "environment_pk": {
+     "type": "integer"
+    },
+    "feature_pk": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "feature": {
+     "type": "integer"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "feature_state_value": {
+     "properties": {
+      "type": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "int",
+          "unicode",
+          "bool"
+         ],
+         "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+        },
+        {
+         "enum": [
+          ""
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "string_value": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 20000
+      },
+      "integer_value": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "maximum": 2147483647.0,
+       "minimum": -2147483648.0
+      },
+      "boolean_value": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     },
+     "type": "object"
+    },
+    "feature_segment": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "segment": {
+         "type": "integer"
+        },
+        "priority": {
+         "type": "integer",
+         "minimum": 0.0
+        },
+        "uuid": {
+         "type": "string",
+         "format": "uuid"
+        }
+       },
+       "type": "object",
+       "required": [
+        "segment"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "deleted_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "live_from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "environment": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "identity": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "change_request": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "multivariate_feature_state_values": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "multivariate_feature_option": {
+        "type": "integer"
+       },
+       "percentage_allocation": {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "format": "double"
+       }
+      },
+      "type": "object",
+      "required": [
+       "multivariate_feature_option",
+       "percentage_allocation"
+      ]
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "environment_feature_version_pk",
+    "environment_pk",
+    "feature_pk",
+    "feature_state_value"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "update_environment_feature_version_state",
+  "description": "Updates an existing feature state for a specific version in an environment. Applies to environments with v2 feature versioning (use_v2_feature_versioning: true).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_feature_version_pk": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "uuid"
+    },
+    "environment_pk": {
+     "type": "integer"
+    },
+    "feature_pk": {
+     "type": "integer"
+    },
+    "id__path": {
+     "type": "integer",
+     "description": "A unique integer value identifying this feature state. (Path parameter)"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "feature": {
+     "type": "integer"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "feature_state_value": {
+     "properties": {
+      "type": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "int",
+          "unicode",
+          "bool"
+         ],
+         "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+        },
+        {
+         "enum": [
+          ""
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "string_value": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 20000
+      },
+      "integer_value": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "maximum": 2147483647.0,
+       "minimum": -2147483648.0
+      },
+      "boolean_value": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     },
+     "type": "object"
+    },
+    "feature_segment": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "segment": {
+         "type": "integer"
+        },
+        "priority": {
+         "type": "integer",
+         "minimum": 0.0
+        },
+        "uuid": {
+         "type": "string",
+         "format": "uuid"
+        }
+       },
+       "type": "object",
+       "required": [
+        "segment"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "deleted_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "live_from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "environment": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "identity": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "change_request": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "multivariate_feature_state_values": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "multivariate_feature_option": {
+        "type": "integer"
+       },
+       "percentage_allocation": {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "format": "double"
+       }
+      },
+      "type": "object",
+      "required": [
+       "multivariate_feature_option",
+       "percentage_allocation"
+      ]
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "environment_feature_version_pk",
+    "environment_pk",
+    "feature_pk",
+    "id__path",
+    "feature_state_value"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "publish_environment_feature_version",
+  "description": "Publishes a feature version to make it live in the environment. Applies to environments with v2 feature versioning (use_v2_feature_versioning: true).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment_pk": {
+     "type": "integer"
+    },
+    "feature_pk": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "string"
+    },
+    "live_from": {
+     "type": "string",
+     "format": "date-time"
+    }
+   },
+   "required": [
+    "environment_pk",
+    "feature_pk",
+    "id"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "list_feature_segments",
+  "description": "Lists segment overrides for a feature in an environment.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment": {
+     "type": "integer"
+    },
+    "feature": {
+     "type": "integer"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    }
+   },
+   "required": [
+    "environment",
+    "feature"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "delete_feature_segment",
+  "description": "Deletes a segment override. Applies to environments without v2 feature versioning (use_v2_feature_versioning: false).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this feature segment."
+    }
+   },
+   "required": [
+    "id"
+   ]
+  },
+  "kind": "delete"
+ },
+ {
+  "name": "update_feature_state",
+  "description": "Updates a feature state, including its enabled status and value. Also updates a segment override's value for environments without v2 feature versioning (use_v2_feature_versioning: false).",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id__path": {
+     "type": "integer",
+     "description": "A unique integer value identifying this feature state. (Path parameter)"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "feature_state_value": {
+     "properties": {
+      "type": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "int",
+          "unicode",
+          "bool"
+         ],
+         "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+        },
+        {
+         "enum": [
+          ""
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "string_value": {
+       "type": [
+        "string",
+        "null"
+       ],
+       "maxLength": 20000
+      },
+      "integer_value": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "maximum": 2147483647.0,
+       "minimum": -2147483648.0
+      },
+      "boolean_value": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     },
+     "type": "object"
+    },
+    "multivariate_feature_state_values": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "multivariate_feature_option": {
+        "type": "integer"
+       },
+       "percentage_allocation": {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "format": "double"
+       }
+      },
+      "type": "object",
+      "required": [
+       "multivariate_feature_option",
+       "percentage_allocation"
+      ]
+     },
+     "type": "array"
+    },
+    "identifier": {
+     "type": "string",
+     "description": "Can be passed as an alternative to `identity`"
+    },
+    "deleted_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "created_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "live_from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "version": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "feature": {
+     "type": "integer"
+    },
+    "environment": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "identity": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "feature_segment": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "change_request": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "environment_feature_version": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "uuid"
+    }
+   },
+   "required": [
+    "id__path",
+    "environment",
+    "feature"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "list_organizations",
+  "description": "Lists all organisations accessible with the provided user API key.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    }
+   },
+   "required": []
+  },
+  "kind": "read"
+ },
+ {
+  "name": "list_organization_groups",
+  "description": "Retrieves all permission groups within the organisation.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "organisation_pk": {
+     "type": "integer"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    }
+   },
+   "required": [
+    "organisation_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "list_organization_invites",
+  "description": "Retrieves all pending invitations for the organisation.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "organisation_pk": {
+     "type": "integer"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    }
+   },
+   "required": [
+    "organisation_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_organization_invite",
+  "description": "Send an invitation to join the organisation with specified role and permissions.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "organisation_pk": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "email": {
+     "type": "string",
+     "maxLength": 254,
+     "format": "email"
+    },
+    "role": {
+     "type": "string",
+     "enum": [
+      "ADMIN",
+      "USER"
+     ],
+     "description": "* `ADMIN` - Admin\n* `USER` - User"
+    },
+    "date_created": {
+     "type": "string",
+     "format": "date-time",
+     "title": "DateCreated"
+    },
+    "permission_groups": {
+     "items": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "organisation_pk",
+    "email"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "list_organization_roles",
+  "description": "Retrieves all custom roles defined within the organisation.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "organisation_pk": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    }
+   },
+   "required": [
+    "organisation_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "list_projects_in_organization",
+  "description": "Retrieves all projects within a specified organisation.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this organisation."
+    }
+   },
+   "required": [
+    "id"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "get_project",
+  "description": "Retrieves comprehensive information about a specific project including configuration and statistics.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this project."
+    }
+   },
+   "required": [
+    "id"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "update_project",
+  "description": "Updates project configuration settings such as the project name and feature visibility.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id__path": {
+     "type": "integer",
+     "description": "A unique integer value identifying this project. (Path parameter)"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "organisation": {
+     "type": "integer"
+    },
+    "hide_disabled_flags": {
+     "type": "boolean",
+     "description": "If true will exclude flags from SDK which are disabled"
+    },
+    "enable_dynamo_db": {
+     "type": "boolean",
+     "description": "If true will sync environment data with dynamodb and allow access to dynamodb identities"
+    },
+    "migration_status": {
+     "type": "string",
+     "description": "Edge migration status of the project; can be one of: MIGRATION_SCHEDULED, MIGRATION_COMPLETED, MIGRATION_IN_PROGRESS, MIGRATION_NOT_STARTED, NOT_APPLICABLE"
+    },
+    "use_edge_identities": {
+     "type": "boolean"
+    },
+    "prevent_flag_defaults": {
+     "type": "boolean",
+     "description": "Prevent defaults from being set in all environments when creating a feature."
+    },
+    "enable_realtime_updates": {
+     "type": "boolean",
+     "description": "Enable this to trigger a realtime(sse) event whenever the value of a flag changes"
+    },
+    "only_allow_lower_case_feature_names": {
+     "type": "boolean",
+     "description": "Used by UI to validate feature names"
+    },
+    "feature_name_regex": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 255,
+     "description": "Used for validating feature names"
+    },
+    "show_edge_identity_overrides_for_feature": {
+     "type": "boolean"
+    },
+    "stale_flags_limit_days": {
+     "type": "integer",
+     "maximum": 2147483647.0,
+     "minimum": -2147483648.0,
+     "description": "Number of days without modification in any environment before a flag is considered stale."
+    },
+    "edge_v2_migration_status": {
+     "allOf": [
+      {
+       "type": "string",
+       "enum": [
+        "NOT_STARTED",
+        "IN_PROGRESS",
+        "COMPLETE",
+        "INCOMPLETE"
+       ],
+       "description": "* `NOT_STARTED` - Not Started\n* `IN_PROGRESS` - In Progress\n* `COMPLETE` - Complete\n* `INCOMPLETE` - Incomplete (identity overrides skipped)"
+      }
+     ],
+     "description": "[Edge V2 migration] Project migration status. Set to `IN_PROGRESS` to trigger migration start.\n\n* `NOT_STARTED` - Not Started\n* `IN_PROGRESS` - In Progress\n* `COMPLETE` - Complete\n* `INCOMPLETE` - Incomplete (identity overrides skipped)"
+    },
+    "minimum_change_request_approvals": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "maximum": 2147483647.0,
+     "minimum": -2147483648.0
+    },
+    "enforce_feature_owners": {
+     "type": "boolean",
+     "description": "Require at least one user or group owner when creating a feature."
+    }
+   },
+   "required": [
+    "id__path",
+    "name"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "list_project_environments",
+  "description": "Retrieves all environments configured for the specified project.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this project."
+    }
+   },
+   "required": [
+    "id"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "list_project_change_requests",
+  "description": "Retrieves all change requests for a project.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "committed": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "Filter on the committed status of a change request."
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "page_size": {
+     "type": "integer",
+     "description": "Number of results to return per page."
+    },
+    "project_pk": {
+     "type": "string"
+    },
+    "search": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Fuzzy search across Change Request titles."
+    },
+    "segment_id": {
+     "type": "integer",
+     "description": "Filter change requests which match a specific segment id."
+    }
+   },
+   "required": [
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "get_feature_health_events",
+  "description": "Retrieves feature health monitoring events and metrics for the project.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "project_pk": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "list_project_features",
+  "description": "Lists a project's feature flags (paginated). Pass `environment=<id>` to also get each feature's live state for that environment in `environment_feature_state`, along with override counts. Works for both v1 and v2 versioned environments.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "environment": {
+     "type": "integer",
+     "description": "Integer ID of the environment to view features in the context of."
+    },
+    "group_owners": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Comma separated list of group owner ids to filter on"
+    },
+    "identity": {
+     "type": "string",
+     "minLength": 1,
+     "description": "ID of the identity to sort features with identity overrides first."
+    },
+    "is_archived": {
+     "type": "boolean"
+    },
+    "is_enabled": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "Boolean value to filter features as enabled or disabled."
+    },
+    "lifecycle_stage": {
+     "type": "string",
+     "enum": [
+      "new",
+      "live",
+      "stale",
+      "permanent",
+      "needs_monitoring",
+      "to_remove"
+     ],
+     "minLength": 1,
+     "description": "Lifecycle stage to filter on. Requires `environment`.\n\n* `new` - new\n* `live` - live\n* `stale` - stale\n* `permanent` - permanent\n* `needs_monitoring` - needs_monitoring\n* `to_remove` - to_remove"
+    },
+    "owners": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Comma separated list of owner ids to filter on"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "page_size": {
+     "type": "integer",
+     "description": "Number of results to return per page."
+    },
+    "project_pk": {
+     "type": "integer",
+     "description": "Changing the project selected will remove previous Feature States for the previously associated projects Environments that are related to this Feature. New default Feature States will be created for the new selected projects Environments for this Feature. Also this will remove any Tags associated with a feature as Tags are Project defined"
+    },
+    "search": {
+     "type": "string",
+     "minLength": 1
+    },
+    "segment": {
+     "type": "integer",
+     "description": "Integer ID of the segment to retrieve segment overrides for."
+    },
+    "sort_direction": {
+     "type": "string",
+     "enum": [
+      "ASC",
+      "DESC"
+     ],
+     "minLength": 1,
+     "default": "ASC",
+     "description": "* `ASC` - ASC\n* `DESC` - DESC"
+    },
+    "sort_field": {
+     "type": "string",
+     "enum": [
+      "created_date",
+      "name"
+     ],
+     "minLength": 1,
+     "default": "created_date",
+     "description": "* `created_date` - created_date\n* `name` - name"
+    },
+    "tag_strategy": {
+     "type": "string",
+     "enum": [
+      "UNION",
+      "INTERSECTION"
+     ],
+     "minLength": 1,
+     "default": "INTERSECTION",
+     "description": "* `UNION` - UNION\n* `INTERSECTION` - INTERSECTION"
+    },
+    "tags": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Comma separated list of tag ids to filter on (AND with INTERSECTION, and OR with UNION via tag_strategy)"
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "STANDARD",
+      "MULTIVARIATE"
+     ],
+     "minLength": 1,
+     "description": "Feature type to filter on (STANDARD or MULTIVARIATE).\n\n* `STANDARD` - STANDARD\n* `MULTIVARIATE` - MULTIVARIATE"
+    },
+    "value_search": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Value of type int, string, or boolean to filter features based on their values"
+    }
+   },
+   "required": [
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_feature",
+  "description": "Creates a new feature flag in the specified project with default settings.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "project_pk": {
+     "type": "integer",
+     "description": "Changing the project selected will remove previous Feature States for the previously associated projects Environments that are related to this Feature. New default Feature States will be created for the new selected projects Environments for this Feature. Also this will remove any Tags associated with a feature as Tags are Project defined"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "type": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "STANDARD",
+        "MULTIVARIATE"
+       ],
+       "description": "* `STANDARD` - STANDARD\n* `MULTIVARIATE` - MULTIVARIATE"
+      },
+      {
+       "enum": [
+        ""
+       ]
+      }
+     ]
+    },
+    "default_enabled": {
+     "type": "boolean"
+    },
+    "initial_value": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 20000
+    },
+    "created_date": {
+     "type": "string",
+     "format": "date-time",
+     "title": "DateCreated"
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "tags": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    "multivariate_options": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "uuid": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "type": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "int",
+           "unicode",
+           "bool"
+          ],
+          "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+         },
+         {
+          "enum": [
+           ""
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "integer_value": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "maximum": 2147483647.0,
+        "minimum": -2147483648.0
+       },
+       "string_value": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "maxLength": 20000
+       },
+       "boolean_value": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "default_percentage_allocation": {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "format": "double"
+       },
+       "key": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "A stable, human-readable identifier for the variant."
+       }
+      },
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "is_archived": {
+     "type": "boolean"
+    },
+    "owners": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    "group_owners": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "project": {
+     "type": "integer",
+     "description": "Changing the project selected will remove previous Feature States for the previously associated projects Environments that are related to this Feature. New default Feature States will be created for the new selected projects Environments for this Feature. Also this will remove any Tags associated with a feature as Tags are Project defined"
+    },
+    "environment_feature_state": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "feature_state_value": {
+         "type": [
+          "string",
+          "integer",
+          "boolean",
+          "null"
+         ]
+        },
+        "environment": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "identity": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "feature_segment": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "enabled": {
+         "type": "boolean"
+        }
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "segment_feature_state": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "feature_state_value": {
+         "type": [
+          "string",
+          "integer",
+          "boolean",
+          "null"
+         ]
+        },
+        "environment": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "identity": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "feature_segment": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "enabled": {
+         "type": "boolean"
+        }
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "num_segment_overrides": {
+     "type": "integer",
+     "description": "Number of segment overrides that exist for the given feature in the environment provided by the `environment` query parameter."
+    },
+    "num_identity_overrides": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "Number of identity overrides that exist for the given feature in the environment provided by the `environment` query parameter. Note: will return null for Edge enabled projects."
+    },
+    "is_num_identity_overrides_complete": {
+     "type": "boolean",
+     "default": true
+    },
+    "is_server_key_only": {
+     "type": "boolean"
+    },
+    "last_modified_in_any_environment": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time",
+     "description": "Datetime representing the last time that the feature was modified in any environment in the given project. Note: requires feature versioning v2 enabled on the environment."
+    },
+    "last_modified_in_current_environment": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time",
+     "description": "Datetime representing the last time that the feature was modified in any environment in the current environment. Note: requires that the environment query parameter is passed and feature versioning v2 enabled on the environment."
+    },
+    "metadata": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "model_field": {
+        "type": "integer"
+       },
+       "field_value": {
+        "type": "string",
+        "maxLength": 2000
+       }
+      },
+      "type": "object",
+      "required": [
+       "field_value",
+       "model_field"
+      ]
+     },
+     "type": "array"
+    },
+    "code_references_counts": {
+     "items": {
+      "properties": {
+       "repository_url": {
+        "type": "string",
+        "format": "uri"
+       },
+       "count": {
+        "type": "integer"
+       },
+       "last_successful_repository_scanned_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "last_feature_found_at": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       }
+      },
+      "type": "object",
+      "required": [
+       "count",
+       "last_feature_found_at",
+       "last_successful_repository_scanned_at",
+       "repository_url"
+      ]
+     },
+     "type": "array"
+    },
+    "lifecycle_stage": {
+     "allOf": [
+      {
+       "type": "string",
+       "enum": [
+        "new",
+        "live",
+        "stale",
+        "permanent",
+        "needs_monitoring",
+        "to_remove"
+       ],
+       "description": "* `new` - new\n* `live` - live\n* `stale` - stale\n* `permanent` - permanent\n* `needs_monitoring` - needs_monitoring\n* `to_remove` - to_remove"
+      }
+     ]
+    }
+   },
+   "required": [
+    "project_pk",
+    "name"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "get_feature_code_references",
+  "description": "Retrieves code references and usage information for the feature flag.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "feature_pk": {
+     "type": "integer"
+    },
+    "project_pk": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "feature_pk",
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "get_feature_external_resources",
+  "description": "Retrieves external resources linked to the feature flag.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "feature_pk": {
+     "type": "integer"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "project_pk": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "feature_pk",
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "list_feature_multivariate_options",
+  "description": "Retrieves all multivariate options for a feature flag.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "feature_pk": {
+     "type": "integer"
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "project_pk": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "feature_pk",
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_feature_multivariate_option",
+  "description": "Creates a new multivariate option for a feature flag.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "feature_pk": {
+     "type": "integer"
+    },
+    "project_pk": {
+     "type": "string"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "type": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "int",
+        "unicode",
+        "bool"
+       ],
+       "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+      },
+      {
+       "enum": [
+        ""
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "integer_value": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "maximum": 2147483647.0,
+     "minimum": -2147483648.0
+    },
+    "string_value": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 20000
+    },
+    "boolean_value": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "default_percentage_allocation": {
+     "type": "number",
+     "maximum": 100.0,
+     "minimum": 0.0,
+     "format": "double"
+    },
+    "key": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 255,
+     "pattern": "^[-a-zA-Z0-9_]+$",
+     "description": "A stable, human-readable identifier for the variant."
+    },
+    "feature": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "feature_pk",
+    "project_pk",
+    "feature"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "update_feature_multivariate_option",
+  "description": "Updates an existing multivariate option.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "feature_pk": {
+     "type": "integer"
+    },
+    "id__path": {
+     "type": "integer",
+     "description": "A unique integer value identifying this multivariate feature option. (Path parameter)"
+    },
+    "project_pk": {
+     "type": "string"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "type": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "int",
+        "unicode",
+        "bool"
+       ],
+       "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+      },
+      {
+       "enum": [
+        ""
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "integer_value": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "maximum": 2147483647.0,
+     "minimum": -2147483648.0
+    },
+    "string_value": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 20000
+    },
+    "boolean_value": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "default_percentage_allocation": {
+     "type": "number",
+     "maximum": 100.0,
+     "minimum": 0.0,
+     "format": "double"
+    },
+    "key": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 255,
+     "pattern": "^[-a-zA-Z0-9_]+$",
+     "description": "A stable, human-readable identifier for the variant."
+    },
+    "feature": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "feature_pk",
+    "id__path",
+    "project_pk",
+    "feature"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "delete_feature_multivariate_option",
+  "description": "Deletes a multivariate option.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "feature_pk": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this multivariate feature option."
+    },
+    "project_pk": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "feature_pk",
+    "id",
+    "project_pk"
+   ]
+  },
+  "kind": "delete"
+ },
+ {
+  "name": "get_feature_flag",
+  "description": "Retrieves detailed information about a specific feature flag.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this feature."
+    },
+    "project_pk": {
+     "type": "integer",
+     "description": "Changing the project selected will remove previous Feature States for the previously associated projects Environments that are related to this Feature. New default Feature States will be created for the new selected projects Environments for this Feature. Also this will remove any Tags associated with a feature as Tags are Project defined"
+    }
+   },
+   "required": [
+    "id",
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "update_feature",
+  "description": "Updates feature flag properties such as name and description.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id__path": {
+     "type": "integer",
+     "description": "A unique integer value identifying this feature. (Path parameter)"
+    },
+    "project_pk": {
+     "type": "integer",
+     "description": "Changing the project selected will remove previous Feature States for the previously associated projects Environments that are related to this Feature. New default Feature States will be created for the new selected projects Environments for this Feature. Also this will remove any Tags associated with a feature as Tags are Project defined"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string"
+    },
+    "type": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "STANDARD",
+        "MULTIVARIATE"
+       ],
+       "description": "* `STANDARD` - STANDARD\n* `MULTIVARIATE` - MULTIVARIATE"
+      },
+      {
+       "enum": [
+        ""
+       ]
+      }
+     ]
+    },
+    "default_enabled": {
+     "type": "boolean"
+    },
+    "initial_value": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "created_date": {
+     "type": "string",
+     "format": "date-time",
+     "title": "DateCreated"
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "tags": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    "multivariate_options": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "uuid": {
+        "type": "string",
+        "format": "uuid"
+       },
+       "type": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "int",
+           "unicode",
+           "bool"
+          ],
+          "description": "* `int` - Integer\n* `unicode` - String\n* `bool` - Boolean"
+         },
+         {
+          "enum": [
+           ""
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "integer_value": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "maximum": 2147483647.0,
+        "minimum": -2147483648.0
+       },
+       "string_value": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "maxLength": 20000
+       },
+       "boolean_value": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "default_percentage_allocation": {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0,
+        "format": "double"
+       },
+       "key": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "A stable, human-readable identifier for the variant."
+       }
+      },
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "is_archived": {
+     "type": "boolean"
+    },
+    "owners": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    "group_owners": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "project": {
+     "type": "integer",
+     "description": "Changing the project selected will remove previous Feature States for the previously associated projects Environments that are related to this Feature. New default Feature States will be created for the new selected projects Environments for this Feature. Also this will remove any Tags associated with a feature as Tags are Project defined"
+    },
+    "environment_feature_state": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "feature_state_value": {
+         "type": [
+          "string",
+          "integer",
+          "boolean",
+          "null"
+         ]
+        },
+        "environment": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "identity": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "feature_segment": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "enabled": {
+         "type": "boolean"
+        }
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "segment_feature_state": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "feature_state_value": {
+         "type": [
+          "string",
+          "integer",
+          "boolean",
+          "null"
+         ]
+        },
+        "environment": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "identity": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "feature_segment": {
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "enabled": {
+         "type": "boolean"
+        }
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "num_segment_overrides": {
+     "type": "integer",
+     "description": "Number of segment overrides that exist for the given feature in the environment provided by the `environment` query parameter."
+    },
+    "num_identity_overrides": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "Number of identity overrides that exist for the given feature in the environment provided by the `environment` query parameter. Note: will return null for Edge enabled projects."
+    },
+    "is_num_identity_overrides_complete": {
+     "type": "boolean",
+     "default": true
+    },
+    "is_server_key_only": {
+     "type": "boolean"
+    },
+    "last_modified_in_any_environment": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time",
+     "description": "Datetime representing the last time that the feature was modified in any environment in the given project. Note: requires feature versioning v2 enabled on the environment."
+    },
+    "last_modified_in_current_environment": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time",
+     "description": "Datetime representing the last time that the feature was modified in any environment in the current environment. Note: requires that the environment query parameter is passed and feature versioning v2 enabled on the environment."
+    },
+    "metadata": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "model_field": {
+        "type": "integer"
+       },
+       "field_value": {
+        "type": "string",
+        "maxLength": 2000
+       }
+      },
+      "type": "object",
+      "required": [
+       "field_value",
+       "model_field"
+      ]
+     },
+     "type": "array"
+    },
+    "code_references_counts": {
+     "items": {
+      "properties": {
+       "repository_url": {
+        "type": "string",
+        "format": "uri"
+       },
+       "count": {
+        "type": "integer"
+       },
+       "last_successful_repository_scanned_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "last_feature_found_at": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       }
+      },
+      "type": "object",
+      "required": [
+       "count",
+       "last_feature_found_at",
+       "last_successful_repository_scanned_at",
+       "repository_url"
+      ]
+     },
+     "type": "array"
+    },
+    "lifecycle_stage": {
+     "allOf": [
+      {
+       "type": "string",
+       "enum": [
+        "new",
+        "live",
+        "stale",
+        "permanent",
+        "needs_monitoring",
+        "to_remove"
+       ],
+       "description": "* `new` - new\n* `live` - live\n* `stale` - stale\n* `permanent` - permanent\n* `needs_monitoring` - needs_monitoring\n* `to_remove` - to_remove"
+      }
+     ]
+    }
+   },
+   "required": [
+    "id__path",
+    "project_pk"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "get_feature_evaluation_data",
+  "description": "Retrieves evaluation data and analytics for a specific feature flag.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "client_application_name": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "client_application_version": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "environment_id": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this feature."
+    },
+    "period": {
+     "type": "integer",
+     "default": 30,
+     "description": "number of days"
+    },
+    "project_pk": {
+     "type": "integer",
+     "description": "Changing the project selected will remove previous Feature States for the previously associated projects Environments that are related to this Feature. New default Feature States will be created for the new selected projects Environments for this Feature. Also this will remove any Tags associated with a feature as Tags are Project defined"
+    },
+    "user_agent": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "environment_id",
+    "id",
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "list_project_release_pipelines",
+  "description": "Retrieves all release pipelines configured for the specified project.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "ordering": {
+     "type": "string",
+     "description": "Which field to use when ordering the results."
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "page_size": {
+     "type": "integer",
+     "description": "Number of results to return per page."
+    },
+    "project_pk": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "get_release_pipeline",
+  "description": "Retrieves detailed information about a specific release pipeline.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "project_pk": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "add_feature_to_release_pipeline",
+  "description": "Adds a feature flag to a release pipeline for staged rollout.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id__path": {
+     "type": "string",
+     "description": "(Path parameter)"
+    },
+    "project_pk": {
+     "type": "string"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 255
+    },
+    "project": {
+     "type": "integer"
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "stages_count": {
+     "type": "integer"
+    },
+    "published_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "published_by": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "features": {
+     "items": {
+      "type": "integer"
+     },
+     "type": "array"
+    }
+   },
+   "required": [
+    "id__path",
+    "project_pk",
+    "name"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "list_project_segments",
+  "description": "Retrieves all user segments defined for audience targeting within the project.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "identity": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Optionally provide the id of an identity to get only the segments they match"
+    },
+    "include_feature_specific": {
+     "type": "boolean",
+     "default": true
+    },
+    "page": {
+     "type": "integer",
+     "description": "A page number within the paginated result set."
+    },
+    "page_size": {
+     "type": "integer",
+     "description": "Number of results to return per page."
+    },
+    "project_pk": {
+     "type": "integer"
+    },
+    "q": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Search term to find segment with given term in their name"
+    }
+   },
+   "required": [
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "create_project_segment",
+  "description": "Creates a new user segment for audience targeting within the project.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "project_pk": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "created_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "project": {
+     "type": "integer"
+    },
+    "feature": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "version_of": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "rules": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "ALL",
+         "ANY",
+         "NONE"
+        ],
+        "description": "* `ALL` - all\n* `ANY` - any\n* `NONE` - none"
+       },
+       "rules": {
+        "items": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "ALL",
+            "ANY",
+            "NONE"
+           ],
+           "description": "* `ALL` - all\n* `ANY` - any\n* `NONE` - none"
+          },
+          "conditions": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "operator": {
+              "type": "string",
+              "enum": [
+               "EQUAL",
+               "GREATER_THAN",
+               "LESS_THAN",
+               "CONTAINS",
+               "GREATER_THAN_INCLUSIVE",
+               "LESS_THAN_INCLUSIVE",
+               "NOT_CONTAINS",
+               "NOT_EQUAL",
+               "REGEX",
+               "PERCENTAGE_SPLIT",
+               "MODULO",
+               "IS_SET",
+               "IS_NOT_SET",
+               "IN"
+              ],
+              "description": "* `EQUAL` - Exactly Matches\n* `GREATER_THAN` - Greater than\n* `LESS_THAN` - Less than\n* `CONTAINS` - Contains\n* `GREATER_THAN_INCLUSIVE` - Greater than or equal to\n* `LESS_THAN_INCLUSIVE` - Less than or equal to\n* `NOT_CONTAINS` - Does not contain\n* `NOT_EQUAL` - Does not match\n* `REGEX` - Matches regex\n* `PERCENTAGE_SPLIT` - Percentage split\n* `MODULO` - Modulo Operation\n* `IS_SET` - Is set\n* `IS_NOT_SET` - Is not set\n* `IN` - In"
+             },
+             "property": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "maxLength": 1000
+             },
+             "value": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "maxLength": 1000
+             },
+             "description": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "delete": {
+              "type": "boolean"
+             }
+            },
+            "type": "object",
+            "required": [
+             "operator"
+            ]
+           },
+           "type": "array"
+          },
+          "delete": {
+           "type": "boolean"
+          }
+         },
+         "type": "object",
+         "required": [
+          "type"
+         ],
+         "description": "Adds nested create feature"
+        },
+        "type": "array"
+       },
+       "conditions": {
+        "items": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "operator": {
+           "type": "string",
+           "enum": [
+            "EQUAL",
+            "GREATER_THAN",
+            "LESS_THAN",
+            "CONTAINS",
+            "GREATER_THAN_INCLUSIVE",
+            "LESS_THAN_INCLUSIVE",
+            "NOT_CONTAINS",
+            "NOT_EQUAL",
+            "REGEX",
+            "PERCENTAGE_SPLIT",
+            "MODULO",
+            "IS_SET",
+            "IS_NOT_SET",
+            "IN"
+           ],
+           "description": "* `EQUAL` - Exactly Matches\n* `GREATER_THAN` - Greater than\n* `LESS_THAN` - Less than\n* `CONTAINS` - Contains\n* `GREATER_THAN_INCLUSIVE` - Greater than or equal to\n* `LESS_THAN_INCLUSIVE` - Less than or equal to\n* `NOT_CONTAINS` - Does not contain\n* `NOT_EQUAL` - Does not match\n* `REGEX` - Matches regex\n* `PERCENTAGE_SPLIT` - Percentage split\n* `MODULO` - Modulo Operation\n* `IS_SET` - Is set\n* `IS_NOT_SET` - Is not set\n* `IN` - In"
+          },
+          "property": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "maxLength": 1000
+          },
+          "value": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "maxLength": 1000
+          },
+          "description": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "delete": {
+           "type": "boolean"
+          }
+         },
+         "type": "object",
+         "required": [
+          "operator"
+         ]
+        },
+        "type": "array"
+       },
+       "delete": {
+        "type": "boolean"
+       }
+      },
+      "type": "object",
+      "required": [
+       "type"
+      ],
+      "description": "Adds nested create feature"
+     },
+     "type": "array"
+    },
+    "metadata": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "model_field": {
+        "type": "integer"
+       },
+       "field_value": {
+        "type": "string",
+        "maxLength": 2000
+       }
+      },
+      "type": "object",
+      "required": [
+       "field_value",
+       "model_field"
+      ]
+     },
+     "type": "array"
+    },
+    "membership_counts": {
+     "items": {
+      "properties": {
+       "environment": {
+        "type": "integer"
+       },
+       "count": {
+        "type": "integer"
+       },
+       "last_synced_at": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "managed_by": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "cohort",
+        "dependency",
+        "experiment",
+        "release_pipeline"
+       ],
+       "description": "* `` - Unmanaged\n* `cohort` - Cohort\n* `dependency` - Flag dependency\n* `experiment` - Experiment\n* `release_pipeline` - Gradual rollout"
+      },
+      {
+       "enum": [
+        ""
+       ]
+      }
+     ]
+    },
+    "cohort": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "environment": {
+         "type": "integer"
+        },
+        "environment_api_key": {
+         "type": "string"
+        },
+        "environment_name": {
+         "type": "string"
+        },
+        "source_type": {
+         "type": "string",
+         "enum": [
+          "csv",
+          "amplitude",
+          "mixpanel"
+         ],
+         "description": "* `csv` - CSV\n* `amplitude` - Amplitude\n* `mixpanel` - Mixpanel"
+        },
+        "version": {
+         "type": "integer",
+         "maximum": 2147483647.0,
+         "minimum": 0.0
+        },
+        "deletion_requested_at": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time"
+        }
+       },
+       "type": "object",
+       "required": [
+        "environment"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "has_overrides": {
+     "type": "boolean",
+     "description": "Whether any feature override points at this segment, counting overrides that are live now or scheduled to go live."
+    }
+   },
+   "required": [
+    "project_pk",
+    "name",
+    "rules"
+   ]
+  },
+  "kind": "write"
+ },
+ {
+  "name": "get_project_segment",
+  "description": "Retrieves detailed information about a specific user segment.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "integer",
+     "description": "A unique integer value identifying this segment."
+    },
+    "project_pk": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "id",
+    "project_pk"
+   ]
+  },
+  "kind": "read"
+ },
+ {
+  "name": "update_project_segment",
+  "description": "Updates an existing user segment's properties and rules.",
+  "schema": {
+   "type": "object",
+   "properties": {
+    "id__path": {
+     "type": "integer",
+     "description": "A unique integer value identifying this segment. (Path parameter)"
+    },
+    "project_pk": {
+     "type": "integer"
+    },
+    "id": {
+     "type": "integer"
+    },
+    "uuid": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "created_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "updated_at": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 2000
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "project": {
+     "type": "integer"
+    },
+    "feature": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "version_of": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "rules": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "ALL",
+         "ANY",
+         "NONE"
+        ],
+        "description": "* `ALL` - all\n* `ANY` - any\n* `NONE` - none"
+       },
+       "rules": {
+        "items": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "type": {
+           "type": "string",
+           "enum": [
+            "ALL",
+            "ANY",
+            "NONE"
+           ],
+           "description": "* `ALL` - all\n* `ANY` - any\n* `NONE` - none"
+          },
+          "conditions": {
+           "items": {
+            "properties": {
+             "id": {
+              "type": "integer"
+             },
+             "operator": {
+              "type": "string",
+              "enum": [
+               "EQUAL",
+               "GREATER_THAN",
+               "LESS_THAN",
+               "CONTAINS",
+               "GREATER_THAN_INCLUSIVE",
+               "LESS_THAN_INCLUSIVE",
+               "NOT_CONTAINS",
+               "NOT_EQUAL",
+               "REGEX",
+               "PERCENTAGE_SPLIT",
+               "MODULO",
+               "IS_SET",
+               "IS_NOT_SET",
+               "IN"
+              ],
+              "description": "* `EQUAL` - Exactly Matches\n* `GREATER_THAN` - Greater than\n* `LESS_THAN` - Less than\n* `CONTAINS` - Contains\n* `GREATER_THAN_INCLUSIVE` - Greater than or equal to\n* `LESS_THAN_INCLUSIVE` - Less than or equal to\n* `NOT_CONTAINS` - Does not contain\n* `NOT_EQUAL` - Does not match\n* `REGEX` - Matches regex\n* `PERCENTAGE_SPLIT` - Percentage split\n* `MODULO` - Modulo Operation\n* `IS_SET` - Is set\n* `IS_NOT_SET` - Is not set\n* `IN` - In"
+             },
+             "property": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "maxLength": 1000
+             },
+             "value": {
+              "type": [
+               "string",
+               "null"
+              ],
+              "maxLength": 1000
+             },
+             "description": {
+              "type": [
+               "string",
+               "null"
+              ]
+             },
+             "delete": {
+              "type": "boolean"
+             }
+            },
+            "type": "object",
+            "required": [
+             "operator"
+            ]
+           },
+           "type": "array"
+          },
+          "delete": {
+           "type": "boolean"
+          }
+         },
+         "type": "object",
+         "required": [
+          "type"
+         ],
+         "description": "Adds nested create feature"
+        },
+        "type": "array"
+       },
+       "conditions": {
+        "items": {
+         "properties": {
+          "id": {
+           "type": "integer"
+          },
+          "operator": {
+           "type": "string",
+           "enum": [
+            "EQUAL",
+            "GREATER_THAN",
+            "LESS_THAN",
+            "CONTAINS",
+            "GREATER_THAN_INCLUSIVE",
+            "LESS_THAN_INCLUSIVE",
+            "NOT_CONTAINS",
+            "NOT_EQUAL",
+            "REGEX",
+            "PERCENTAGE_SPLIT",
+            "MODULO",
+            "IS_SET",
+            "IS_NOT_SET",
+            "IN"
+           ],
+           "description": "* `EQUAL` - Exactly Matches\n* `GREATER_THAN` - Greater than\n* `LESS_THAN` - Less than\n* `CONTAINS` - Contains\n* `GREATER_THAN_INCLUSIVE` - Greater than or equal to\n* `LESS_THAN_INCLUSIVE` - Less than or equal to\n* `NOT_CONTAINS` - Does not contain\n* `NOT_EQUAL` - Does not match\n* `REGEX` - Matches regex\n* `PERCENTAGE_SPLIT` - Percentage split\n* `MODULO` - Modulo Operation\n* `IS_SET` - Is set\n* `IS_NOT_SET` - Is not set\n* `IN` - In"
+          },
+          "property": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "maxLength": 1000
+          },
+          "value": {
+           "type": [
+            "string",
+            "null"
+           ],
+           "maxLength": 1000
+          },
+          "description": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "delete": {
+           "type": "boolean"
+          }
+         },
+         "type": "object",
+         "required": [
+          "operator"
+         ]
+        },
+        "type": "array"
+       },
+       "delete": {
+        "type": "boolean"
+       }
+      },
+      "type": "object",
+      "required": [
+       "type"
+      ],
+      "description": "Adds nested create feature"
+     },
+     "type": "array"
+    },
+    "metadata": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "integer"
+       },
+       "model_field": {
+        "type": "integer"
+       },
+       "field_value": {
+        "type": "string",
+        "maxLength": 2000
+       }
+      },
+      "type": "object",
+      "required": [
+       "field_value",
+       "model_field"
+      ]
+     },
+     "type": "array"
+    },
+    "membership_counts": {
+     "items": {
+      "properties": {
+       "environment": {
+        "type": "integer"
+       },
+       "count": {
+        "type": "integer"
+       },
+       "last_synced_at": {
+        "type": "string",
+        "format": "date-time"
+       }
+      },
+      "type": "object"
+     },
+     "type": "array"
+    },
+    "managed_by": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "cohort",
+        "dependency",
+        "experiment",
+        "release_pipeline"
+       ],
+       "description": "* `` - Unmanaged\n* `cohort` - Cohort\n* `dependency` - Flag dependency\n* `experiment` - Experiment\n* `release_pipeline` - Gradual rollout"
+      },
+      {
+       "enum": [
+        ""
+       ]
+      }
+     ]
+    },
+    "cohort": {
+     "anyOf": [
+      {
+       "properties": {
+        "id": {
+         "type": "integer"
+        },
+        "environment": {
+         "type": "integer"
+        },
+        "environment_api_key": {
+         "type": "string"
+        },
+        "environment_name": {
+         "type": "string"
+        },
+        "source_type": {
+         "type": "string",
+         "enum": [
+          "csv",
+          "amplitude",
+          "mixpanel"
+         ],
+         "description": "* `csv` - CSV\n* `amplitude` - Amplitude\n* `mixpanel` - Mixpanel"
+        },
+        "version": {
+         "type": "integer",
+         "maximum": 2147483647.0,
+         "minimum": 0.0
+        },
+        "deletion_requested_at": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time"
+        }
+       },
+       "type": "object",
+       "required": [
+        "environment"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "has_overrides": {
+     "type": "boolean",
+     "description": "Whether any feature override points at this segment, counting overrides that are live now or scheduled to go live."
+    }
+   },
+   "required": [
+    "id__path",
+    "project_pk",
+    "name",
+    "rules"
+   ]
+  },
+  "kind": "write"
+ }
+]

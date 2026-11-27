@@ -1,0 +1,23 @@
+# Local company directory (OpenLDAP) for the LDAP connector. Listens on this machine only.
+#   docker compose -f ldap/docker-compose.yml --env-file .ldap.env up -d
+#   .venv/bin/python scripts/ldap_seed.py
+services:
+  ldap:
+    image: osixia/openldap:1.5.0
+    container_name: shipyard-ldap
+    environment:
+      LDAP_ORGANISATION: Shipyard
+      LDAP_DOMAIN: shipyard.test
+      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD:?run from the repo with --env-file .ldap.env}
+      LDAP_READONLY_USER: "true"
+      LDAP_READONLY_USER_USERNAME: readonly
+      LDAP_READONLY_USER_PASSWORD: ${LDAP_READONLY_PASSWORD:?}
+    ports:
+      - "127.0.0.1:3389:389"
+    volumes:
+      - ldap-data:/var/lib/ldap
+      - ldap-config:/etc/ldap/slapd.d
+    restart: unless-stopped
+volumes:
+  ldap-data:
+  ldap-config:

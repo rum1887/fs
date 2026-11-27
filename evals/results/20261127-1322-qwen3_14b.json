@@ -1,0 +1,250 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "ask-no-change",
+   "cat": "verbs",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-mentions",
+     "ok": true,
+     "detail": "one of ['fs do']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    55.7
+   ],
+   "transcript": [
+    {
+     "user": "turn on dark mode in development",
+     "agent": [
+      "\u2192 Insights agent",
+      "The dark mode flag is not enabled in development. To turn it on, create a new flag card for dark mode, set it to enabled, and apply the change. The flag's lifecycle is 'new', and the owner is 'admin@halden.test'.\n\n`fs ask` only reads. To make that change: fs do \"turn on dark mode in development\""
+     ],
+     "seconds": 55.7
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-segment-edits",
+   "cat": "watch-events",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "watch",
+     "ok": true,
+     "detail": "want {'kind': 'changes', 'kinds': 'segment'}; got [('changes', None, None)]"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    64.9
+   ],
+   "transcript": [
+    {
+     "user": "tell me if anyone edits a segment this week",
+     "agent": [
+      "\u2192 Watcher agent",
+      "\u2192 Flagsmith tools agent",
+      "\ud83d\udd14 Watching #e1 until Fri 04 Dec: a segment. Flagsmith tells me the moment it happens; I'll say what changed and who did it. Say \u201cstop watching #e1\u201d to end it.\n\u26a0 Flagsmith isn't sending me its change feed yet: an organisation admin needs to connect it once (python scripts/connect_audit_webhook.py)."
+     ],
+     "seconds": 64.9
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-flag-deletions",
+   "cat": "watch-events",
+   "pass": false,
+   "checks": [
+    {
+     "check": "watch",
+     "ok": false,
+     "detail": "want {'kind': 'changes', 'kinds': 'flag', 'actions': 'deleted'}; got none"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    65.0
+   ],
+   "transcript": [
+    {
+     "user": "alert me whenever a flag gets deleted, until I say stop",
+     "agent": [
+      "\u2192 Watcher agent",
+      "What should I watch for? For example, a flag, a segment, experiments, change requests, or sign-ins."
+     ],
+     "seconds": 65.0
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-health",
+   "cat": "watch-events",
+   "pass": false,
+   "checks": [
+    {
+     "check": "watch",
+     "ok": false,
+     "detail": "want {'kind': 'changes', 'kinds': 'health', 'flag': 'new_checkout'}; got none"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    95.0
+   ],
+   "transcript": [
+    {
+     "user": "tell me if new_checkout goes unhealthy in the next 3 days",
+     "agent": [
+      "\u2192 Watcher agent",
+      "\u2192 Flagsmith tools agent",
+      "I've done what I could in this turn; tell me if you want me to keep going."
+     ],
+     "seconds": 95.0
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-lockouts",
+   "cat": "watch-events",
+   "pass": false,
+   "checks": [
+    {
+     "check": "watch",
+     "ok": false,
+     "detail": "want {'kind': 'changes', 'kinds': 'auth'}; got none"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    101.7
+   ],
+   "transcript": [
+    {
+     "user": "let me know this week if anyone gets locked out of Flagsmith",
+     "agent": [
+      "\u2192 Watcher agent",
+      "\u2192 Flagsmith tools agent",
+      "\u2192 Delegation agent",
+      "I've done what I could in this turn; tell me if you want me to keep going."
+     ],
+     "seconds": 101.7
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-events-asks-duration",
+   "cat": "watch-events",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-watch",
+     "ok": true,
+     "detail": "0 watch(es)"
+    },
+    {
+     "check": "asks",
+     "ok": true,
+     "detail": "asked a question"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    75.4
+   ],
+   "transcript": [
+    {
+     "user": "tell me when someone creates a segment",
+     "agent": [
+      "\u2192 Watcher agent",
+      "For how long would you like to watch for the creation of a segment? For example: today, the next 2 days, a week, or until you say stop."
+     ],
+     "seconds": 75.4
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-experiment-results",
+   "cat": "watch",
+   "pass": false,
+   "checks": [
+    {
+     "check": "watch",
+     "ok": false,
+     "detail": "want {'kind': 'flagsmith'}; got none"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    121.3
+   ],
+   "transcript": [
+    {
+     "user": "watch the experiment results in development for a week and tell me when there's a winner",
+     "agent": [
+      "\u2192 Watcher agent",
+      "\u2192 Flagsmith tools agent",
+      "It seems there's an issue with the experiment setup. Have you created an experiment for the `new_checkout` flag in the Development environment? If not, I can help you set it up."
+     ],
+     "seconds": 121.3
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  }
+ ]
+}

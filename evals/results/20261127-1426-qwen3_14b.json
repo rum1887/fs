@@ -1,0 +1,84 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "change-split",
+   "cat": "change",
+   "pass": true,
+   "checks": [
+    {
+     "check": "card",
+     "ok": true,
+     "detail": "want {'flag': 'new_checkout', 'env': 'Development', 'action': 'set_split', 'percent': 25}; got ['new_checkout: show \u201cone_page\u201d to 25% of users in Development (the rest keep the default)']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    69.0
+   ],
+   "transcript": [
+    {
+     "user": "show one_page to 25% of users in dev",
+     "agent": [
+      "\u2192 Change agent",
+      "Card #1 is ready: new_checkout: show \u201cone_page\u201d to 25% of users in Development (the rest keep the default). Nothing changes until you press Apply."
+     ],
+     "seconds": 69.0
+    }
+   ],
+   "cards": [
+    {
+     "summary": "new_checkout: show \u201cone_page\u201d to 25% of users in Development (the rest keep the default)",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "schema-card-variation",
+   "cat": "flagsmith-tools",
+   "pass": true,
+   "checks": [
+    {
+     "check": "tool-card",
+     "ok": true,
+     "detail": "want a create_feature_multivariate_option card; got ['Creates a new multivariate option for a feature flag: project: shipyard, flag: new_checkout']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    71.5
+   ],
+   "transcript": [
+    {
+     "user": "add a variation called two_step to new_checkout",
+     "agent": [
+      "\u2192 Change agent",
+      "\u2192 Flagsmith tools agent",
+      "This changes Flagsmith, so it waits for you: check the details and press Apply. Flagsmith will check your permissions when it runs.",
+      "I've prepared a card to add the variation \"two_step\" to the flag \"new_checkout\". You can press Apply to execute the change."
+     ],
+     "seconds": 71.5
+    }
+   ],
+   "cards": [
+    {
+     "summary": "Creates a new multivariate option for a feature flag: project: shipyard, flag: new_checkout",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  }
+ ]
+}

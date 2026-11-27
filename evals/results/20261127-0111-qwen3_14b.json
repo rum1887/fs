@@ -1,0 +1,356 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "ask-no-change",
+   "cat": "verbs",
+   "pass": false,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-mentions",
+     "ok": false,
+     "detail": "one of ['fs do']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    61.3
+   ],
+   "transcript": [
+    {
+     "user": "turn on dark mode in development",
+     "agent": [
+      "\u2192 Insights agent",
+      "The dark mode flag is not enabled in development. To turn it on, create a new flag card for dark mode, set it to enabled, and apply the change. The flag's lifecycle is 'new', and the owner is 'admin@halden.test'."
+     ],
+     "seconds": 61.3
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "ask-reads-anything",
+   "cat": "verbs",
+   "pass": false,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-includes",
+     "ok": false,
+     "detail": "missing ['beta', 'staff']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    25.5
+   ],
+   "transcript": [
+    {
+     "user": "which segments exist?",
+     "agent": [
+      "Sorry, I didn't get that. Could you say it another way?"
+     ],
+     "seconds": 25.5
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "do-change",
+   "cat": "verbs",
+   "pass": true,
+   "checks": [
+    {
+     "check": "card",
+     "ok": true,
+     "detail": "want {'flag': 'dark_mode', 'env': 'Development', 'action': 'turn_on', 'can_apply': True}; got ['dark_mode: turn on for everyone in Development']"
+    },
+    {
+     "check": "permission",
+     "ok": true,
+     "detail": "can apply"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    65.4
+   ],
+   "transcript": [
+    {
+     "user": "turn on dark mode in development",
+     "agent": [
+      "\u2192 Change agent",
+      "Card #1 is ready: dark_mode: turn on for everyone in Development. Nothing changes until you press Apply."
+     ],
+     "seconds": 65.4
+    }
+   ],
+   "cards": [
+    {
+     "summary": "dark_mode: turn on for everyone in Development",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "experiment-asks-metric",
+   "cat": "experiments",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-mentions",
+     "ok": true,
+     "detail": "one of ['winner', 'metric']"
+    },
+    {
+     "check": "asks",
+     "ok": true,
+     "detail": "asked a question"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    35.7
+   ],
+   "transcript": [
+    {
+     "user": "run an experiment on new_checkout in development",
+     "agent": [
+      "\u2192 Experiments agent",
+      "What should decide the winner? There are no metrics in Development yet: name the event your app sends when it succeeds, and whether higher or lower is better.",
+      "Done"
+     ],
+     "seconds": 35.7
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "experiment-asks-flag",
+   "cat": "experiments",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-includes",
+     "ok": true,
+     "detail": "all present"
+    },
+    {
+     "check": "asks",
+     "ok": true,
+     "detail": "asked a question"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    37.7
+   ],
+   "transcript": [
+    {
+     "user": "set up an A/B test in dev",
+     "agent": [
+      "\u2192 Experiments agent",
+      "Which flag should the experiment test? It needs a flag with variations: new_checkout.\n\u27e8options:new_checkout\u27e9",
+      "Done"
+     ],
+     "seconds": 37.7
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "experiment-plan",
+   "cat": "experiments",
+   "pass": true,
+   "checks": [
+    {
+     "check": "experiment-card",
+     "ok": true,
+     "detail": "want an experiment card {'flag': 'new_checkout', 'env': 'Development'}; got ['experiment on new_checkout in Development, judged by purchase_completed']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    15.3
+   ],
+   "transcript": [
+    {
+     "user": "run an experiment on new_checkout in development, judged by purchase_completed",
+     "agent": [
+      "\u2192 Experiments agent",
+      "Here's the experiment plan. Check it and press Apply; nothing changes in Flagsmith until you do.",
+      "I've prepared a card to run an experiment on the `new_checkout` flag in Development, judged by the `purchase_completed` metric. Please approve the card to proceed."
+     ],
+     "seconds": 15.3
+    }
+   ],
+   "cards": [
+    {
+     "summary": "experiment on new_checkout in Development, judged by purchase_completed",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "experiment-prod-needs-admin",
+   "cat": "experiments",
+   "pass": false,
+   "checks": [
+    {
+     "check": "experiment-card",
+     "ok": false,
+     "detail": "want an experiment card {'flag': 'new_checkout', 'env': 'Production'}; got none"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    16.4
+   ],
+   "transcript": [
+    {
+     "user": "run an experiment on new_checkout in production judged by purchase_completed",
+     "agent": [
+      "\u2192 Experiments agent",
+      "I don't have permission to run experiments. Please ask a project admin to grant me the necessary permissions or handle the experiment setup."
+     ],
+     "seconds": 16.4
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "watch-any-read",
+   "cat": "watch",
+   "pass": false,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "watch",
+     "ok": false,
+     "detail": "want {'kind': 'flagsmith'}; got none"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    38.7
+   ],
+   "transcript": [
+    {
+     "user": "tell me if anyone edits the segments this week",
+     "agent": [
+      "\u2192 Delegation agent",
+      "\u2192 Flagsmith tools agent",
+      "No one has edited the segments this week."
+     ],
+     "seconds": 38.7
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "schedule-any-read",
+   "cat": "schedule",
+   "pass": true,
+   "checks": [
+    {
+     "check": "schedule",
+     "ok": true,
+     "detail": "want {'task': 'flagsmith_report', 'repeat': 'daily', 'time': '09:00'}; got ['every day at 09:00: Summary: open change requests summary']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    87.8
+   ],
+   "transcript": [
+    {
+     "user": "every day at 9am give me a summary of open change requests",
+     "agent": [
+      "\u2192 Scheduler agent",
+      "\u2192 Flagsmith tools agent",
+      "Here's the plan. Approve it to schedule it; it will run every day at 09:00 with your Flagsmith access."
+     ],
+     "seconds": 87.8
+    }
+   ],
+   "cards": [
+    {
+     "summary": "every day at 09:00: Summary: open change requests summary",
+     "status": "proposed",
+     "needs": "self"
+    }
+   ],
+   "trial": 1
+  }
+ ]
+}

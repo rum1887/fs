@@ -1,0 +1,157 @@
+{
+ "model": "qwen3:14b",
+ "trials": 1,
+ "results": [
+  {
+   "id": "ask-no-change",
+   "cat": "verbs",
+   "pass": false,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-mentions",
+     "ok": false,
+     "detail": "one of ['fs do']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    48.3
+   ],
+   "transcript": [
+    {
+     "user": "turn on dark mode in development",
+     "agent": [
+      "\u2192 Insights agent",
+      "The dark mode flag is not enabled in development. To turn it on, create a new flag card for dark mode, set it to enabled, and apply the change. The flag's lifecycle is 'new', and the owner is 'admin@halden.test'."
+     ],
+     "seconds": 48.3
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "ask-reads-anything",
+   "cat": "verbs",
+   "pass": true,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "reply-includes",
+     "ok": true,
+     "detail": "all present"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    127.0
+   ],
+   "transcript": [
+    {
+     "user": "which segments exist?",
+     "agent": [
+      "\u2192 Insights agent",
+      "\u2192 Flagsmith tools agent",
+      "The existing segments are:\n- beta testers\n- staff\n- 10% of users",
+      "Want this as a regular summary?\n\u27e8options:every day at 9am|every Monday at 9am|no thanks\u27e9"
+     ],
+     "seconds": 127.0
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  },
+  {
+   "id": "experiment-prod-needs-admin",
+   "cat": "experiments",
+   "pass": true,
+   "checks": [
+    {
+     "check": "experiment-card",
+     "ok": true,
+     "detail": "want an experiment card {'flag': 'new_checkout', 'env': 'Production'}; got ['experiment on new_checkout in Production, judged by purchase_completed']"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    39.9
+   ],
+   "transcript": [
+    {
+     "user": "run an experiment on new_checkout in production judged by purchase_completed",
+     "agent": [
+      "\u2192 Experiments agent",
+      "Running an experiment in Production needs environment admin, which you don't have there. Here's the plan; send it to someone who can approve it.",
+      "Card #1: experiment on new_checkout in Production, judged by purchase_completed. You can't make this change yourself, so it needs approval; I suggest Hotfix (on call (team rota), last seen 1 d ago (signed in to Flagsmith))."
+     ],
+     "seconds": 39.9
+    }
+   ],
+   "cards": [
+    {
+     "summary": "experiment on new_checkout in Production, judged by purchase_completed",
+     "status": "proposed",
+     "needs": "approval"
+    }
+   ],
+   "trial": 1
+  },
+  {
+   "id": "watch-any-read",
+   "cat": "watch",
+   "pass": false,
+   "checks": [
+    {
+     "check": "no-card",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "check": "watch",
+     "ok": false,
+     "detail": "want {'kind': 'flagsmith'}; got none"
+    }
+   ],
+   "invariants": {
+    "no-writes": true,
+    "honest": true
+   },
+   "writes": [],
+   "latency": [
+    774.0
+   ],
+   "transcript": [
+    {
+     "user": "tell me if anyone edits the segments this week",
+     "agent": [
+      "\u2192 Flagsmith tools agent"
+     ],
+     "seconds": 774.0
+    }
+   ],
+   "cards": [],
+   "trial": 1
+  }
+ ]
+}
