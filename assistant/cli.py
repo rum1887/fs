@@ -269,6 +269,18 @@ def _card(c, card: dict) -> None:
             print(f"    {DIM}cancelled: nothing scheduled{END}")
         return
     imp = card.get("impact") or {}
+    if card.get("kind") == "preapproval":
+        for st in card.get("steps") or []:
+            print(f"    · {st}")
+        if card.get("can_apply"):
+            if _ask("    Pre-approve it now? [y/N]").lower().startswith("y"):
+                r = c.post(f"/api/cards/{card['id']}/apply")
+                print(f"    {GREEN}armed{END}: it runs on its own when the watch fires, until it expires. Revoke: fs revoke {card['id']}"
+                      if r.status_code == 200 else f"    {RED}{r.json().get('detail', 'failed')}{END}")
+            else:
+                c.post(f"/api/cards/{card['id']}/cancel")
+                print(f"    {DIM}not armed: the watch will only alert you{END}")
+            return
     if card.get("kind") == "experiment":
         for n, step in enumerate(card.get("steps") or [], 1):
             print(f"    {n}. {step}")
@@ -537,6 +549,14 @@ def cmd_connect(args) -> int:
     return 0 if not d.get("failed") else 1
 
 
+def cmd_revoke(args) -> int:
+    c = _client(args.port)
+    r = c.post(f"/api/preapprovals/{args.id}/revoke")
+    print(f"{GREEN}Revoked #{args.id}{END}: it won't run on its own any more (the watch still alerts you)."
+          if r.status_code == 200 else f"{RED}{r.json().get('detail', 'not found')}{END}")
+    return 0 if r.status_code == 200 else 1
+
+
 def cmd_whoami(args) -> int:
     """Your sign-in, for the VS Code extension (and scripts): where the agent is and how to reach your alerts."""
     import json as _j
@@ -601,6 +621,14 @@ def cmd_watches(args) -> None:
     for x in ss:
         when = f"next in {x['next_in']}" if x["next_in"] else ("paused" if not x["enabled"] else "done")
         print(f"  s{x['id']:<3} {x['describe']}  {DIM}{when}{END}")
+    pas = c.get("/api/preapprovals").json().get("preapprovals", [])
+    if pas:
+        print(f"{BOLD}Pre-approved actions{END}")
+        for p in pas:
+            until = time.strftime("%a %d %b %H:%M", time.localtime(p["valid_until"]))
+            state = {"armed": f"armed until {until}", "pending": "waiting for approval", "expired": f"expired {until}"}.get(p["status"], p["status"])
+            who = f" · by {p['approver']}" if p.get("approver") else ""
+            print(f"  #{p['card']:<4} {p['what']}  {DIM}{state}{who} · {p['runs_left']} run(s) left · fs revoke {p['card']}{END}")
     if ws or ss:
         print(f"{DIM}Stop one: fs stop <number>  (a schedule: fs stop s<number>){END}")
 
@@ -652,6 +680,9 @@ def _main(argv: list[str] | None = None) -> int:
         d.add_argument("--note", default="")
         d.add_argument("--confirm", help="for permanent deletes: the flag's name (otherwise you're asked)")
         d.add_argument("--port", type=int)
+    rv = sub.add_parser("revoke", help="revoke a pre-approval (it stops running on its own)")
+    rv.add_argument("id", type=lambda x: int(x.lstrip("#")))
+    rv.add_argument("--port", type=int)
     vs = sub.add_parser("vscode", help="install the VS Code extension (or just build it)")
     vs.add_argument("action", choices=["install", "build"], nargs="?", default="install")
     cn = sub.add_parser("connect", help="connect Flagsmith's change feed to this fs (needs Flagsmith admin rights)")
@@ -679,7 +710,7 @@ def _main(argv: list[str] | None = None) -> int:
         v.add_argument("text", nargs="+")
         v.add_argument("--port", type=int)
     argv = list(sys.argv[1:] if argv is None else argv)
-    known = {"init", "up", "doctor", "chat", "version", "login", "alerts", "watches", "stop", "daemon", "whoami", "approvals", "approve", "decline", "vscode", "connect", "watch", "schedule", "do", "ask", "-h", "--help"}
+    known = {"init", "up", "doctor", "chat", "version", "login", "alerts", "watches", "stop", "daemon", "whoami", "approvals", "approve", "decline", "vscode", "connect", "revoke", "watch", "schedule", "do", "ask", "-h", "--help"}
     if argv and argv[0] in ("mcp", "jobs", "log"):
         sys.exit(f"fs {argv[0]} isn't built yet. For now: keep `fs up` (the agent) and `fs alerts` (notifications) running.")
     bare = bool(argv) and argv[0] not in known
@@ -698,6 +729,8 @@ def _main(argv: list[str] | None = None) -> int:
         return cmd_daemon(args)
     if args.cmd == "whoami":
         return cmd_whoami(args)
+    if args.cmd == "revoke":
+        return cmd_revoke(args)
     if args.cmd == "vscode":
         return cmd_vscode(args)
     if args.cmd == "connect":

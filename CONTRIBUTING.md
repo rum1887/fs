@@ -53,6 +53,7 @@ Run the fast suites before every PR. They need no Flagsmith, no model and no net
 ```bash
 .venv/bin/python tests/test_watch_engine.py    # the watcher: replay of real audit records, every Flagsmith template,
                                                # permissions, bursts, item-set watches, the compiler, recipes compile
+.venv/bin/python tests/test_preapproved.py     # pre-approved actions: the window, expiry, revoke, runs, access re-check
 .venv/bin/python tests/test_verbs_unit.py      # verbs and their tools, experiments, follow-ups, skills, metrics
 .venv/bin/python tests/test_schema_cards.py    # cards generated from every Flagsmith write tool's schema
 .venv/bin/python tests/test_unit.py            # grants, vault, environments, time parsing, honesty guard
@@ -71,7 +72,8 @@ so they never touch anyone's real watches: create it once with `scripts/setup_ev
 2. **Never invent.** Names, durations, metrics, environments: if the person didn't say it, ask, offering real options from
    Flagsmith. Validate what a model proposes against Flagsmith *and* the person's own words.
 3. **Every write is a card a person approves.** Executed under a short-lived signed grant for that one card, with the
-   approver's own Flagsmith access. Permanent deletes need the name typed.
+   approver's own Flagsmith access. Permanent deletes need the name typed and can never be pre-approved; pre-approvals
+   always expire.
 4. **Least privilege.** Read as the watch's owner; never show someone a change they couldn't see in Flagsmith.
 5. **Exactly once, explained.** Idempotent by audit id; every alert says what changed, who, where, and which watch.
 6. **Generic over special cases.** A new use case should be a derived read, a compiler rule or a recipe, not an `if`
@@ -81,7 +83,7 @@ so they never touch anyone's real watches: create it once with `scripts/setup_ev
 ## Pull requests
 
 - Keep each PR to one change, and say what behaviour changes and how you tested it, including your OS.
-- All four fast suites pass, and new behaviour comes with a test.
+- All five fast suites pass, and new behaviour comes with a test.
 - **No secrets or local data.** `.env` files, `config.toml`, `data/` and `*.vsix` are git-ignored; keep it that way.
   Never commit Flagsmith tokens, environment keys, webhook secrets or passwords, even test ones.
 - Plain Python and plain JavaScript; please discuss new dependencies in an issue first.

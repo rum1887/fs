@@ -128,11 +128,13 @@ async def create_read(owner: str, token: str, call: dict, label: str, tell_me_wh
         cur = c.execute("INSERT INTO watchers(owner, kind, flag, env, condition, snapshot, active, created, text, expires) VALUES (?,?,?,?,?,?,1,?,?,?)",
                         (owner, "flagsmith", call["tool"], None, tell_me_when or "", json.dumps(snap, default=str), time.time(), text, expires))
         wid = cur.lastrowid
+    when = (f"when {tell_me_when}." if tell_me_when else
+            "once for each match (and right away if something matches now)." if "items" in value else "when it changes.")
     return (f"🔔 Watching #{wid} {until}: {label}. I'll check Flagsmith every {fs_reads.POLL_SECONDS // 60} minutes and message you "
-            + (f"when {tell_me_when}." if tell_me_when else "when it changes.") + f" Say “stop watching #{wid}” to end it sooner.")
+            + when + f" Say “stop watching #{wid}” to end it sooner.")
 
 
-async def _check_read(w: dict, token: str) -> None:
+async def _check_read(w: dict, token: str, get_auth=None) -> None:
     from . import fs_reads
     snap = json.loads(w["snapshot"])
     if time.time() - snap.get("checked", 0) < fs_reads.POLL_SECONDS:
@@ -160,6 +162,9 @@ async def _check_read(w: dict, token: str) -> None:
             engine.record_alert(w["owner"], item["title"], item.get("lines") or [], kind="item",
                                 label=f"watch #{w['id']}: {snap['label']}", why=w.get("text") or "", key=f"item:{w['id']}:{key}",
                                 extra={"subject": item.get("subject")})
+            if get_auth:
+                from . import preapproved
+                await preapproved.on_fire(w["owner"], str(w["id"]), item.get("subject"), get_auth)
         snap.update(value=value, digest=d)
     elif d != snap["digest"]:
         changes = fs_reads.diff(snap["value"], value)
@@ -168,6 +173,9 @@ async def _check_read(w: dict, token: str) -> None:
             fired = 1
             engine.record_alert(w["owner"], f"{snap['label']}: {msg}", changes[:6], kind="read", label=f"watch #{w['id']}",
                                 why=w.get("text") or "", extra={"call": snap["call"]})
+            if get_auth:
+                from . import preapproved
+                await preapproved.on_fire(w["owner"], str(w["id"]), None, get_auth)
         snap.update(value=value, digest=d)
     with conn() as cx:
         cx.execute("UPDATE watchers SET snapshot=?, fired=fired+? WHERE id=?", (json.dumps(snap, default=str), fired, w["id"]))
@@ -221,9 +229,9 @@ async def poke(flag: str, env: str, get_auth) -> None:
                 await check_one(w, auth["token"])
 
 
-async def check_one(w: dict, token: str) -> None:
+async def check_one(w: dict, token: str, get_auth=None) -> None:
     if w["kind"] == "flagsmith":
-        return await _check_read(w, token)
+        return await _check_read(w, token, get_auth)
     old = json.loads(w["snapshot"])
     if w["kind"] == "requests":
         waiting = [c for c in store.cards_for(w["owner"])[1] if c["status"] == "sent"]
@@ -277,7 +285,7 @@ async def loop(get_auth, every: float = 10):
                     continue
                 from . import obo
                 with gateway.acting_as("watcher"), obo.grant(w["owner"], "watcher", ["read"], ttl=120, reason=f"watch #{w['id']}"):
-                    await check_one(w, auth["token"])
+                    await check_one(w, auth["token"], get_auth)
         except Exception as e:
             print("watcher error:", e, flush=True)
         await asyncio.sleep(every)

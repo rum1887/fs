@@ -623,6 +623,7 @@ async def create_event_watch(me: str, token: str, spec: dict, words: str, exp: f
     from .watch import engine
     label = engine.describe_spec(spec)
     wid = engine.create(me, fs.PID, spec, label, words, exp)
+    LAST_WATCH[me] = (f"e{wid}", label, spec.get("feature"))
     await engine.prime(me, token, spec)
     with engine.conn() as c:
         live = c.execute("SELECT COUNT(*) FROM fs_events").fetchone()[0] > 0
@@ -654,14 +655,75 @@ async def _schema_card(me: str, token: str, tool: dict, args: dict, words: str) 
     return {"card": cid, "status": "waiting for the person to press Apply"}
 
 
+LAST_WATCH: dict[str, tuple] = {}              # person -> (watch ref, label, flag it's about or None) just created
+
+
+def _without_read_window(text: str) -> str:
+    """"…has no reads for 3 days" is how long apps haven't read the flag, not how long to watch."""
+    return re.sub(r"\b(no|zero|0) (app )?reads?\s+(for|in)\s+(the\s+)?(last\s+)?\d+\s*days?|\bno reads? in\s+\d+\s*days?", " ", text, flags=re.I)
+
+
+def _span(v: str) -> str:
+    """Validity words as a duration phrase: "2 days" → "for 2 days", "tonight" → "until tonight"."""
+    v = (v or "").strip()
+    if re.match(r"(for|until|today)\b", v, re.I):
+        return v
+    return ("until " if re.match(r"(tonight|the end|end of|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow)", v, re.I)
+            else "for ") + v
+PENDING_PA: dict[str, dict] = {}                # person -> a watch-with-action waiting for "how long is the pre-approval valid?"
+
+
+async def _attach_preapproval(me: str, token: str, perms: dict, action: dict, valid_until: float, runs: int, text: str) -> None:
+    from . import preapproved
+    ref, label, flag = LAST_WATCH.get(me, (None, None, None))
+    if not ref:
+        return
+    if not action.get("flag") and flag:            # "archive it": the flag this watch is about
+        action = {**action, "flag": flag}
+    try:
+        cid = preapproved.card(me, perms, ref, label, action, valid_until, runs, text)
+    except ValueError as e:
+        store.add_message(me, "self", "assistant", str(e))
+        return
+    c = store.card(cid)
+    store.add_message(me, "self", "assistant",
+                      ("Approve it up front, and it runs on its own when the watch fires, until it expires."
+                       if c["needs"] == "self" else
+                       "You can't make that change yourself, so someone who can has to pre-approve it. Send it to them."), card=cid)
+
+
 WATCH_WORDS = re.compile(r"\b(watch|notify me|alert me|ping me|warn me|keep an eye|(let me know|tell me|message me) (if|when|whenever|as soon as))\b", re.I)
 
 
-async def quick_watch(me: str, token: str, text: str) -> bool:
-    """A clear watch request becomes a watch without the model (instant, and no misread kinds). True if handled."""
+async def quick_watch(me: str, token: str, text: str, perms: dict | None = None) -> bool:
+    """A clear watch request becomes a watch without the model (instant, and no misread kinds). True if handled.
+    "…, archive it, pre-approved for 2 days" also attaches a pre-approved action (a card someone approves up front)."""
+    from . import preapproved
     from .watch import compiler
     if not (MODE.get() == "watch" or WATCH_WORDS.search(text)):
         return False
+    watch_words, action, validity = preapproved.split(text)
+    if action:
+        tz = scheduler.tz_of(me)
+        found, valid_until, vlabel = watcher_agent.parse_duration(_span(validity) if validity else "", tz)
+        if not found or not valid_until:
+            PENDING_PA[me] = {"text": text, "ts": time.time()}
+            followups._say(me, "How long should the pre-approval stay valid? After that it never runs on its own.",
+                           ["until tonight", "for 24 hours", "for 2 days", "for a week"])
+            return True
+        rm = re.search(r"\b(?:at most|up to)\s+(\d+)\s+times?\b|\b(every time|each time)\b", text, re.I)
+        runs = int(rm.group(1)) if rm and rm.group(1) else (10 if rm else 1)
+        wf, _e, _l = watcher_agent.parse_duration(_without_read_window(watch_words), tz)
+        if not wf:                                # the watch lasts as long as its pre-approval
+            watch_words = f"{watch_words} until {time.strftime('%A', time.localtime(valid_until)).lower()}" \
+                if valid_until - time.time() > 86400 else f"{watch_words} today"
+            if valid_until - time.time() > 6 * 86400:
+                watch_words = watch_words.rsplit(" until ", 1)[0] + " for a week"
+        LAST_WATCH.pop(me, None)
+        handled = await quick_watch(me, token, watch_words, perms)
+        if handled and LAST_WATCH.get(me):
+            await _attach_preapproval(me, token, perms or {}, action, valid_until, runs, text)
+        return handled
     low = text.lower().strip()
     if re.match(r"(please\s+)?(turn|switch|toggle|enable|disable|set|create|delete|archive|roll|run|start|show|schedule)\b", low) \
             or re.search(r"\b(and|then)\s+(then\s+)?(watch|tell me|notify|alert|keep an eye)", low):
@@ -674,16 +736,21 @@ async def quick_watch(me: str, token: str, text: str) -> bool:
     if spec.get("read"):                         # stale flags: a polled read watch, alerts once per newly stale flag
         from . import fs_reads
         call = await fs_reads.resolve(token, spec["read"], {k: v for k, v in spec.items() if k != "read"})
-        label = fs_reads.DERIVED[spec["read"]][0] + "".join(f" ({k} {v})" for k, v in call["args"].items() if v not in ("", None))
-        # "no reads for 3 days" is the read window, not how long to watch
-        rest = re.sub(r"\b(no|zero|0) (app )?reads?\s+(for|in)\s+(the\s+)?(last\s+)?\d+\s*days?|\bno reads? in\s+\d+\s*days?", " ", text, flags=re.I)
-        found, exp, until = watcher_agent.parse_duration(rest, scheduler.tz_of(me))
+        a = call["args"]
+        label = (f"{a['flag']} has no app reads for {a['days']} days" if a.get("flag") else
+                 f"flags going stale (no app reads for {a['days']} days)" if spec["read"] == "fs:stale_flags" else
+                 f"experiments with a winner (≥{int(float(a.get('threshold', 0.95)) * 100)}% chance to win)"
+                 if spec["read"] == "fs:experiment_winners" else fs_reads.DERIVED[spec["read"]][0])
+        found, exp, until = watcher_agent.parse_duration(_without_read_window(text), scheduler.tz_of(me))
         if not found:
             followups.OFFERS[me] = {"type": "watch", "label": label, "call": call, "when": "", "words": text,
                                     "awaiting": "duration", "ts": time.time()}
             followups._say(me, f"For how long should I watch {label}?", ["for a week", "for a month", "until I say stop"])
             return True
         store.add_message(me, "self", "assistant", await watcher_agent.create_read(me, token, call, label, "", exp, until, text))
+        with watcher_agent.conn() as c:
+            LAST_WATCH[me] = (str(c.execute("SELECT MAX(id) FROM watchers WHERE owner=?", (me,)).fetchone()[0]), label,
+                              call["args"].get("flag") or None)
         return True
     if await _ask_which(me, token, spec, text):
         return True
@@ -767,7 +834,11 @@ async def handle(me: str, token: str, perms: dict, text: str) -> None:
     if pending:                                # the answer to a question a Flagsmith write asked: same call, checked again
         await _schema_card(me, token, pending["tool"], pending["args"], pending["words"])
         return
-    if await quick_watch(me, token, text):
+    pend = PENDING_PA.pop(me, None)
+    if pend and time.time() - pend["ts"] < 1800 and watcher_agent.parse_duration(_span(text), scheduler.tz_of(me))[0]:
+        await quick_watch(me, token, f"{pend['text']}, pre-approved {_span(text)}", perms)
+        return
+    if await quick_watch(me, token, text, perms):
         return
     m = re.search(r"\b(?:stop|cancel|end)\s+watch\w*\s*#?e(\d+)", text, re.I)
     if m:

@@ -7,6 +7,8 @@ when those fired. There's no framework. Every recipe uses the same few things th
   computed from Flagsmith's data, like stale flags or experiment winners
 - **alerts** in your terminal, as Mac notifications and in VS Code, with who changed what and a diff
 - **cards**: every change to Flagsmith waits for a person to approve it (`fs do`, `fs approve`)
+- **pre-approved actions**: "…, turn it off, pre-approved until tonight" runs the agreed change when the watch fires,
+  only inside that window
 - **VS Code**: *Clean up this flag* (finds every use, writes a brief from Flagsmith's live state for your coding agent)
   and *Open PR*
 
@@ -14,6 +16,7 @@ when those fired. There's no framework. Every recipe uses the same few things th
 |---|---|
 | [Delete stale flags in Flagsmith and in code](delete-stale-flags/) | Dead flags pile up; deleting them in Flagsmith first breaks running apps |
 | [Retire the losing variant of an experiment](retire-losing-variant/) | The experiment finished weeks ago, but both code paths are still there |
+| [Handle it overnight](handle-it-overnight/) | Agreed changes that need to happen at 2am shouldn't need someone awake at 2am |
 
 ## Add yours
 Open a PR with a folder `recipes/<short-name>/` containing:

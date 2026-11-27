@@ -1,20 +1,22 @@
 # fs: an always-on personal agent for Flagsmith
 
-`fs` is a CLI-native agent that watches Flagsmith for you. Tell it in plain words what you care about. It runs in the
-background, and the moment it happens it tells you **who** did it and **what changed**, in your terminal, as a
-desktop notification and in VS Code. When you want something changed, it prepares the change and waits for a person to
-approve it.
+`fs` is a CLI-native agent that watches Flagsmith for you, and can act on what it sees. Tell it in plain words what you
+care about. It runs in the background, and the moment it happens it tells you **who** did it and **what changed**, in
+your terminal, as a desktop notification and in VS Code. Give it an action that someone approved up front, valid for
+a window you choose, and it does that too, so the right thing happens at 2am without anyone being woken.
 
 ```bash
 fs watch "tell me if anyone edits a segment or a flag today"
-fs watch "tell me when new_checkout goes unhealthy in production this week"
-fs watch "tell me when a flag goes stale, until I say stop"
 fs watch "tell me when an experiment has a winner, until I say stop"
+fs watch "if new_checkout goes unhealthy in production, turn it off, pre-approved until tonight"
+fs watch "when legacy_search_v1 has no reads for 3 days, archive it, pre-approved for 2 days"
 ```
 ```
 14:41  🔔 dark_mode updated in Production by Smith Rollbackson
          enabled: false → true
          (watch #e2: flags (on/off, values, overrides, splits): updated)
+02:13  🔔 Done automatically: new_checkout: turn off for everyone in Production
+         pre-approved by Smith Rollbackson, valid until Fri 27 Nov 23:59
 ```
 
 It works with any Flagsmith (the free open-source build, self-hosted or Flagsmith Cloud), acts only with your own
@@ -99,12 +101,36 @@ fs connect                    # with your own Flagsmith sign-in; --url for Flags
 This adds one signed organisation webhook (every change) and one per environment (each flag's exact before/after).
 Flagsmith has to be able to reach your `fs`: see [docs/INSTALL.md](docs/INSTALL.md#connecting-the-change-feed).
 
-## Acting on what you see
+## Watch, then act
+
+Add an action to a watch, and a validity window, and `fs` does it when the watch fires:
+
+```bash
+fs watch "if new_checkout goes unhealthy in production, turn it off, pre-approved until tonight"
+fs watch "when legacy_search_v1 has no reads for 3 days, archive it, pre-approved for 2 days"
+fs watch "tell me when an experiment has a winner, then roll out the winner, pre-approved for a week"
+```
+
+- **Approved up front, by someone who may make the change.** The action becomes a card that says exactly what will run,
+  on which watch, how many times and until when. You approve it yourself, or, if you can't make that change, it goes to
+  someone who can (`fs approvals`, a notification, or **Approve** in VS Code).
+- **Valid for a window, then it expires.** Inside the window, when the watch fires, the action runs (once by default;
+  "at most 3 times" to allow more) with the approver's own Flagsmith access, under a signed grant for that card, and
+  you and the approver are told. After the window it never runs: you get the alert and the exact `fs do` to run by hand.
+  If you don't say how long it's valid, `fs` asks.
+- **Re-checked when it runs.** If the approver's Flagsmith access changed, it doesn't run, and you're told why.
+- **Easy to stop.** `fs revoke <card>` (owner or approver) or stopping the watch disarms it at once. `fs watches` lists
+  what's armed and until when.
+- **Nothing permanent.** Deletes can't be pre-approved; archive (which can be undone) can.
+- "It" and "the winner" mean what the watch fired about: the flag that went stale, the variation that won.
+
+## Approvals and changes
 
 ```bash
 fs ask "is dark mode on in prod?"                           # reads only; never changes anything
 fs do "archive legacy_search_v1"                            # prepares a card; nothing changes until a person approves
 fs approvals · fs approve 23 · fs decline 23 --note "…"     # requests waiting on you
+fs revoke 31                                                # disarm a pre-approved action
 ```
 
 - **Every change is a card.** It shows exactly what will change. You apply it, or, if you're not allowed, `fs` suggests
@@ -116,6 +142,19 @@ fs approvals · fs approve 23 · fs decline 23 --note "…"     # requests waiti
   values checked, and anything required that you didn't say becomes one question.
 - **Experiments and metrics:** `fs do "run an experiment on new_checkout in development, judged by purchase_completed"`
   checks everything in Flagsmith and makes one card; it asks for a metric rather than picking one.
+
+## Works with Flagsmith's MCP server and your code
+
+- **Flagsmith's MCP server.** Every read and write goes through Flagsmith's official MCP server, with your own token.
+  Watches can follow any of its read-only tools. Cards for any of its write tools are generated from that tool's own
+  schema, so new Flagsmith capabilities show up in `fs` without new code.
+- **Your code.** A flag alert can open the clean-up in your editor: `fs` finds every use of the flag in your workspace,
+  writes a brief from Flagsmith's live state for your coding agent (Copilot or Claude Code), and prepares the PR. A
+  second watch then archives the flag once apps stop reading it: code first, flag last.
+- **Your app's events.** Experiment results come from the events your app sends through the Flagsmith SDK; `fs`
+  watches them and tells you, or acts, when a variation wins.
+- **Your tooling.** Everything is a CLI command with a local HTTP API behind it, so scripts and editors can use the
+  same watches, alerts and approvals.
 
 ## In your editor
 
@@ -132,6 +171,7 @@ The VS Code extension ([`vscode/`](vscode/)) is a client of the same agent:
 [`recipes/`](recipes/) collects real use cases built from these pieces. Add yours (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - [Delete stale flags in Flagsmith and in code](recipes/delete-stale-flags/): code first, flag last, every change approved
 - [Retire the losing variant of an experiment](recipes/retire-losing-variant/)
+- [Handle it overnight](recipes/handle-it-overnight/): pre-approved actions with a validity window, so nobody gets paged
 
 ## Contributing
 

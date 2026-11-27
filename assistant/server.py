@@ -19,7 +19,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import experiments, followups, people, vault
+from . import experiments, followups, people, preapproved, vault
 from .watch import engine as watch_engine
 from . import agent, brain, obo, changes, gateway, guard_agent, orchestrator, peer_agent, tools_agent, scheduler, scheduler_agent, store, team, watcher_agent, workflow_agent
 from . import flagsmith as fs
@@ -329,6 +329,8 @@ def card_view(c: dict, viewer: str) -> dict:
         v["narrower"] = []
     if c["spec"].get("kind") in ("experiment", "metric"):
         v["kind"], v["steps"], v["narrower"] = "experiment", experiments.steps(c["spec"]), []
+    if c["spec"].get("kind") == "preapproval":
+        v["kind"], v["steps"], v["narrower"] = "preapproval", (c["impact"] or {}).get("notes", []), []
     if c["spec"].get("kind") == "tool":
         v["kind"], v["tool"], v["args"], v["tool_kind"], v["narrower"] = "tool", c["spec"]["tool"], c["spec"]["args"], c["spec"]["tool_kind"], []
         v["lines"] = c["spec"].get("lines") or []
@@ -599,6 +601,15 @@ async def apply(cid: int, request: Request):
     if c["spec"].get("kind") in ("experiment", "metric"):
         await _run_experiment(c, s["key"], s["token"], s["key"])
         return {"ok": True}
+    if c["spec"].get("kind") == "preapproval":
+        try:
+            until = preapproved.arm(cid, s["key"])
+        except ValueError as e:
+            store.update_card(cid, status="failed", result=str(e))
+            raise HTTPException(400, str(e))
+        store.update_card(cid, status="scheduled", decided_by=s["key"], result=f"armed until {until}")
+        store.add_message(s["key"], "self", "assistant", f"🔐 Armed: {c['summary'].removeprefix('pre-approve: ')}. Revoke any time: fs revoke {cid}")
+        return {"ok": True}
     if c["spec"].get("kind") == "tool":
         try:
             with gateway.acting_as("tools"), obo.grant(s["key"], "tools", obo.scopes_for(c["spec"]), ttl=120, card=cid,
@@ -754,6 +765,23 @@ async def decide(cid: int, body: Decide, request: Request):
         store.add_message(k, a, "peer", f"{first(a)} approved the rollout: workflow #{wid} is running.", card=cid)
         store.add_message(k, "self", "assistant", f"🧭 {first(a)} approved. Workflow #{wid} started; I'll message you after each step.")
         return {"ok": True}
+    if c["spec"].get("kind") == "preapproval":
+        if not body.approve:
+            store.update_card(cid, status="declined", decided_by=a, decision_note=note)
+            preapproved.revoke(k, cid)
+            store.add_message(k, "self", "assistant", f"{first(a)} declined the pre-approval ({c['summary']})." + (f" “{note}”" if note else ""))
+            return {"ok": True}
+        if not changes.allowed(s["perms"], {"env": c["spec"]["env"], "action": c["spec"]["action"], "segment": None}):
+            raise HTTPException(403, "Flagsmith says you can't make this change, so you can't pre-approve it")
+        try:
+            until = preapproved.arm(cid, a)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        store.update_card(cid, status="scheduled", decided_by=a, decision_note=note, result=f"armed until {until}")
+        store.add_message(k, "self", "assistant", f"🔐 {first(a)} pre-approved it: {c['summary'].removeprefix('pre-approve: ')} "
+                                                  f"(runs with {first(a)}'s access). Revoke any time: fs revoke {cid}")
+        store.add_message(a, "self", "assistant", f"You pre-approved {first(k)}'s card #{cid} until {until}. Revoke any time: fs revoke {cid}")
+        return {"ok": True}
     if c["spec"].get("kind") in ("experiment", "metric"):
         if not body.approve:
             store.update_card(cid, status="declined", decided_by=a, decision_note=note)
@@ -886,8 +914,29 @@ def watches(request: Request):
 def watch_stop(wid: str, request: Request):
     k = me(request)["key"]
     ok = watch_engine.stop(k, int(wid[1:])) if wid.lower().startswith("e") else watcher_agent.stop(k, int(wid))
+    preapproved.revoke_for_watch(k, wid.lower())
     if not ok:
         raise HTTPException(404, f"You have no active watch #{wid}")
+    return {"ok": True}
+
+
+@app.get("/api/preapprovals")
+def preapprovals_list(request: Request):
+    k = me(request)["key"]
+    return {"preapprovals": [{"card": p["card"], "watch": p["watch"], "status": p["status"], "owner": team.name(p["owner"]),
+                              "approver": team.name(p["approver"]) if p["approver"] else None, "valid_until": p["valid_until"],
+                              "runs_left": p["runs_left"], "what": preapproved.describe(p["action"], f"watch #{p['watch']}"),
+                              "last_result": p["last_result"]} for p in preapproved.for_person(k)]}
+
+
+@app.post("/api/preapprovals/{card_id}/revoke")
+def preapprovals_revoke(card_id: int, request: Request):
+    k = me(request)["key"]
+    if not preapproved.revoke(k, card_id):
+        raise HTTPException(404, f"No active pre-approval #{card_id} of yours")
+    c = store.card(card_id)
+    if c and c["status"] in ("proposed", "sent", "scheduled"):
+        store.update_card(card_id, status="cancelled", result="revoked")
     return {"ok": True}
 
 

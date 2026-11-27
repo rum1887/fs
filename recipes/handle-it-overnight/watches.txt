@@ -1,0 +1,2 @@
+if new_checkout goes unhealthy in production, turn it off, pre-approved until tonight
+when legacy_search_v1 has no reads for 3 days, archive it, pre-approved for 2 days

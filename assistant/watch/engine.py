@@ -225,6 +225,9 @@ async def _alert(ws: list[dict], evs: list[dict], get_auth) -> int | None:
     lines = [f"{icon} {title}"] + ([f"  • {x}" for x in body["events"][1:6]] if len(evs) > 1 else []) + \
             [f"  {x}" for x in changes[:6]] + [f"  (watch {tags}" + (f": {w['label']}" if len(ws) == 1 else "") + ")"]
     store.add_message(owner, "self", "assistant", "\n".join(lines))
+    from .. import preapproved                   # "…then do X", approved up front: run it now if still valid
+    for x in ws:
+        await preapproved.on_fire(owner, f"e{x['id']}", {"name": first.get("feature"), "env": first.get("environment")}, get_auth)
     return aid
 
 

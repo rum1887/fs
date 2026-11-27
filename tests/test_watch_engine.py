@@ -221,8 +221,11 @@ from assistant.agent import watcher_agent as _wa  # noqa: E402
 import tempfile as _tf  # noqa: E402,F401
 for f in sorted((Path(__file__).resolve().parent.parent / "recipes").glob("*/watches.txt")):
     for line in [x.strip() for x in f.read_text().splitlines() if x.strip()]:
-        spec = compiler.compile_words(line, ["legacy_search_v1", "new_checkout", "dark_mode"], ["beta testers"], {})
-        found, _e, _u = _wa.parse_duration(__import__("re").sub(r"no reads? for \d+ days?", " ", line), __import__("zoneinfo").ZoneInfo("UTC"))
+        from assistant import preapproved as _pa, agent as _ag  # noqa: E402
+        watch_words, action, validity = _pa.split(line)
+        spec = compiler.compile_words(watch_words, ["legacy_search_v1", "new_checkout", "dark_mode"], ["beta testers"], {})
+        when = _ag._span(validity) if validity else _ag._without_read_window(line)
+        found, _e, _u = _wa.parse_duration(when, __import__("zoneinfo").ZoneInfo("UTC"))
         check(spec is not None and found, f"recipe {f.parent.name}: “{line}” → {spec}")
 
 # ---- experiment results: Flagsmith's real format (saved from a running experiment) ----
