@@ -235,8 +235,8 @@ def ws_of(key: str) -> dict | None:
 
 
 def _project_choices(wss: list[dict]) -> list[dict]:
-    return [{"project": w["project"], "project_name": w["project_name"], "org_name": w["org_name"], "environments": list(w["envs"])}
-            for w in wss]
+    return [{"project": w["project"], "project_name": w["project_name"], "org_name": w["org_name"], "environments": list(w["envs"]),
+             "environment_keys": {e["key"]: n for n, e in w["envs"].items()}} for w in wss]
 
 
 @app.post("/api/login")

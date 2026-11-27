@@ -189,7 +189,33 @@ def _client(port: int | None = None):
         sys.exit("Can't reach your fs agent (it may be starting or restarting). Check: fs daemon status")
     if r.status_code == 401:
         sys.exit("Your session ended (the agent restarted). Run: fs login")
+    _follow_repo_binding(c)
     return c
+
+
+def _follow_repo_binding(c) -> None:
+    """Inside a repo bound with `flagsmith init` (flagsmith.json), work in that repo's Flagsmith project."""
+    if os.environ.get("FS_IGNORE_FLAGSMITH_JSON"):
+        return
+    from . import repo_binding
+    b = repo_binding.load()
+    if not b or b["project"] is None:
+        return
+    try:
+        d = c.get("/api/projects").json()
+    except Exception:
+        return
+    p = repo_binding.match(b, d.get("projects", []))
+    if not p:
+        print(f"{DIM}{b['path']} names project {b['project']!r}, which your Flagsmith account can't see; staying in your current project.{END}",
+              file=sys.stderr)
+        return
+    if p["project"] != d.get("current"):
+        r = c.post("/api/project", json={"project": p["project"]})
+        if r.status_code == 200:
+            env = (p.get("environment_keys") or {}).get(b.get("environment") or "")
+            print(f"{DIM}Using project {p['project_name']} from {b['path']}" + (f" (this code's environment: {env})" if env else "")
+                  + f". FS_IGNORE_FLAGSMITH_JSON=1 to turn off.{END}", file=sys.stderr)
 
 
 def cmd_login(args) -> None:
@@ -567,12 +593,17 @@ def cmd_whoami(args) -> int:
     d = _j.loads(f.read_text())
     url = f"http://localhost:{args.port or d.get('port', 8800)}"
     out = {"signed_in": True, "email": d.get("email"), "url": url, "sid": d["sid"]}
+    from . import repo_binding
+    b = repo_binding.load()
+    if b:
+        out["flagsmith_json"] = {k: b[k] for k in ("path", "project", "environment")}
     try:
         c = _client(args.port)
         out["history"] = c.get("/api/alerts/link").json()["url"]
     except SystemExit as e:
         out.update(signed_in=False, error=str(e))
-    print(_j.dumps(out) if args.json else (f"{out['email']} · {url}" if out["signed_in"] else out["error"]))
+    print(_j.dumps(out) if args.json else (f"{out['email']} · {url}" + (f" · repo bound to project {b['project']!r} ({b['path']})" if b else "")
+                                           if out["signed_in"] else out["error"]))
     return 0 if out["signed_in"] else 1
 
 

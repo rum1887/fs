@@ -2,7 +2,7 @@
   "name": "fs-flagsmith",
   "displayName": "fs: Flagsmith watcher",
   "description": "Your personal Flagsmith agent in VS Code: alerts when anything you watch changes (who, what, a diff), plus watch, ask and do. Every action shows the same command for your terminal.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "fs-agent",
   "license": "Apache-2.0",
   "engines": {

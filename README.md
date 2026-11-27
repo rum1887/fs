@@ -148,6 +148,8 @@ fs revoke 31                                                # disarm a pre-appro
 - **Flagsmith's MCP server.** Every read and write goes through Flagsmith's official MCP server, with your own token.
   Watches can follow any of its read-only tools. Cards for any of its write tools are generated from that tool's own
   schema, so new Flagsmith capabilities show up in `fs` without new code.
+- **The Flagsmith CLI's project binding.** A repo bound with `flagsmith init` (its `flagsmith.json`) makes `fs` and
+  the VS Code extension work in that repo's project automatically, found and read the same way the Flagsmith CLI does.
 - **Your code.** A flag alert can open the clean-up in your editor: `fs` finds every use of the flag in your workspace,
   writes a brief from Flagsmith's live state for your coding agent (Copilot or Claude Code), and prepares the PR. A
   second watch then archives the flag once apps stop reading it: code first, flag last.

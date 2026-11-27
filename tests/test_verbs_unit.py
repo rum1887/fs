@@ -222,5 +222,25 @@ with fs.workspace({"org": 1, "project": 1, "project_name": "x", "envs": ENVS}):
     asyncio.run(followups.handle("u", "t", {}, "today"))
     check(made.get("event") == {"kinds": ["experiment"]}, f"which-one: 'any experiment' → every experiment's lifecycle ({made.get('event')})")
 
+# ---- flagsmith.json (written by the Flagsmith CLI's `flagsmith init`): read the way the CLI reads it ----
+from assistant import repo_binding  # noqa: E402
+root = Path(tempfile.mkdtemp())
+(root / "repo" / ".git").mkdir(parents=True)
+(root / "repo" / "src" / "deep").mkdir(parents=True)
+(root / "flagsmith.json").write_text('{"project": 999}')                      # a stray file ABOVE the repo
+check(repo_binding.load(root / "repo" / "src" / "deep") is None, "flagsmith.json: a stray file above the git root never applies")
+(root / "repo" / "flagsmith.json").write_text('{"project": "12", "environment": "devkey", "apiUrl": "http://x"}')
+b = repo_binding.load(root / "repo" / "src" / "deep")
+check(b and b["project"] == 12 and b["environment"] == "devkey", "flagsmith.json: found walking up to the git root; \"12\" is an ID")
+(root / "repo" / "flagsmith.json").write_text('{"project": "Shipyard"}')
+projects = [{"project": 2, "project_name": "shipyard"}, {"project": 3, "project_name": "storefront"}]
+check(repo_binding.match(repo_binding.load(root / "repo"), projects)["project"] == 2, "flagsmith.json: a project name matches, ignoring case")
+outside = Path(tempfile.mkdtemp()) / "a" / "b"
+outside.mkdir(parents=True)
+(outside.parent / "flagsmith.json").write_text('{"project": 3}')
+check(repo_binding.load(outside) is None and repo_binding.load(outside.parent)["project"] == 3,
+      "flagsmith.json: outside a git repo only the current folder counts")
+check(repo_binding.match({"project": "nope"}, projects) is None, "flagsmith.json: a project you can't see doesn't match")
+
 print(f"\n{'ALL PASSED' if not fails else f'{fails} FAILED'}")
 sys.exit(1 if fails else 0)

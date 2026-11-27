@@ -24,7 +24,7 @@ own Flagsmith and OS**: Linux and Windows reports are especially welcome.
 | **Linux and Windows.** Only macOS is tested. Windows has no background service or desktop notifications yet. | `assistant/daemon.py` (a Windows service or scheduled task), `_notify` in `assistant/cli.py` (Windows toasts). Run the fast suites on your OS and report. |
 | **Faster plain-words requests on small machines.** A local model takes 10–40 s for requests the rules can't compile. | More rules in `assistant/watch/compiler.py`, each with a test case. |
 | **Experiment results need the app's events.** Results only appear once the app identifies users and sends events through the Flagsmith SDK. | A recipe or a `fs doctor` check that tells people when an experiment has no exposures yet. |
-| **Tokens carry full rights.** `fs` narrows what it does with a Flagsmith token (signed grants), but can't narrow the token itself. | Support for scoped tokens or OAuth when Flagsmith offers them (`assistant/obo.py`). |
+| **Sign in with Flagsmith's browser login.** `fs login` asks for an email and password; the Flagsmith CLI already signs in through the browser (OAuth with PKCE, per person, with an expiry). | Reuse the CLI's session (`flagsmith auth status --json`, `flagsmith auth token`): check that its credential identifies the person (not an organisation-wide key), then teach the token handling in `assistant/flagsmith.py` and `assistant/obo.py` its auth scheme. That also narrows what a stored token can do. |
 | **More things to watch.** | New derived reads in `assistant/fs_reads.py`, and recipes. |
 
 ## Development setup

@@ -42,6 +42,11 @@ Flagsmith has to be able to **reach** your `fs`:
 Without the change feed, watches on derived data (stale flags, experiment winners) and on any Flagsmith read still work,
 because they poll. Only instant change alerts need the feed. `fs connect --remove` undoes it.
 
+### One repo, one project
+If your repo is bound to a Flagsmith project with the official Flagsmith CLI (`flagsmith init` writes
+`flagsmith.json`), `fs` and the VS Code extension use that project whenever you work in that repo, and say so. A
+project your account can't see is ignored with a message. Set `FS_IGNORE_FLAGSMITH_JSON=1` to turn this off.
+
 ## Operating systems
 
 Tested on macOS. Linux and Windows are expected to work as described below, but haven't been tested yet: reports

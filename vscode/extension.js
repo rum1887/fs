@@ -61,7 +61,36 @@ async function connect() {
     setStatus("$(bell-slash) fs", (auth && auth.error) || "fs isn't reachable. In a terminal: fs daemon status, or fs login");
     return false;
   }
+  await followRepoBinding();
   return true;
+}
+
+// A folder bound with the Flagsmith CLI (`flagsmith init` writes flagsmith.json): work in that project.
+let boundTo = null;
+async function followRepoBinding() {
+  const folder = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0];
+  if (!folder) return;
+  let b;
+  try {
+    b = JSON.parse(Buffer.from(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folder.uri, "flagsmith.json"))).toString("utf8"));
+  } catch (_) { return; }
+  const want = b && b.project;
+  if (want === undefined || want === null || boundTo === String(want)) return;
+  try {
+    const d = await api("/api/projects");
+    const asId = /^\d+$/.test(String(want)) ? Number(want) : null;
+    const p = (d.projects || []).find((x) => (asId !== null ? x.project === asId : x.project_name.toLowerCase() === String(want).toLowerCase()));
+    if (!p) {
+      out.appendLine(`flagsmith.json names project ${JSON.stringify(want)}, which your Flagsmith account can't see; staying in your current project.`);
+      return;
+    }
+    boundTo = String(want);
+    if (p.project !== d.current) {
+      await api("/api/project", { method: "POST", body: JSON.stringify({ project: p.project }) });
+      const env = (p.environment_keys || {})[b.environment || ""];
+      vscode.window.showInformationMessage(`fs: using project ${p.project_name} from this folder's flagsmith.json` + (env ? ` (environment ${env})` : ""));
+    }
+  } catch (_) { /* not fatal: stay in the current project */ }
 }
 
 // ---------------- alerts ----------------
