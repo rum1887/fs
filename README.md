@@ -133,47 +133,17 @@ The VS Code extension ([`vscode/`](vscode/)) is a client of the same agent:
 - [Delete stale flags in Flagsmith and in code](recipes/delete-stale-flags/): code first, flag last, every change approved
 - [Retire the losing variant of an experiment](recipes/retire-losing-variant/)
 
-## Setup and models
-
-Install and platform details are in [docs/INSTALL.md](docs/INSTALL.md); working on fs itself is in
-[CONTRIBUTING.md](CONTRIBUTING.md).
-
-**Models.** Watches don't need a model when they fire; plain-words requests that the rules can't compile do.
-
-| Model | Setting |
-|---|---|
-| Local (Ollama) | `LLM_PROVIDER=ollama`, `LLM_MODEL=qwen3:14b` (no key; runs on a 16 GB Mac) |
-| Claude | `LLM_PROVIDER=anthropic`, `LLM_API_KEY=…` |
-| Any OpenAI-compatible API | `LLM_PROVIDER=openai`, `LLM_BASE_URL=…`, `LLM_MODEL=…`, `LLM_API_KEY=…` |
-
-`fs` runs a small local service (127.0.0.1:8800) that the CLI, the notifier and VS Code talk to, next to Flagsmith's
-official MCP server, which forwards each person's own token. Settings live in `config.toml` (see
-`config.example.toml`); any setting can be overridden with `AGENT_<SECTION>_<KEY>`.
-
-**Sample organisation.** `scripts/setup_flagsmith.py` creates a sample org (people, flags, segments, tags, webhooks,
-health) for trying it out; `harbor/` is the sample store that the guardrails and integration tests use.
-
-## Tests and evals
-
-| | What it answers | Run |
-|---|---|---|
-| Unit and replay tests | Is the logic right? The watcher replayed on real Flagsmith audit records, every Flagsmith template, permission filtering, bursts, item-set watches, the compiler, grants, schema cards | `.venv/bin/python tests/test_watch_engine.py` (and the other `tests/test_*_unit.py`, `tests/test_schema_cards.py`, `tests/test_unit.py`) |
-| Evals ([`evals/`](evals/)) | Does the agent do the right thing with a real model? Cases graded on outcomes plus safety invariants, in their own Flagsmith organisation | `.venv/bin/python evals/run.py` |
-| Integration suites | Do the parts work together with Flagsmith? Approvals, webhooks, Feature Health | `tests/run_tests.sh` |
-
-## Limits (honest)
-
-- **Changes made while `fs` is stopped can be missed.** The free plan's audit log API shows no history, so there's
-  nothing to replay; `fs daemon` keeps the gap small.
-- **Flagsmith's webhook payload has no old/new values**, so `fs` computes diffs from the flag webhook's before/after or
-  its last copy of the object; the first alert about an object it has never seen can't show a diff.
-- **Experiment results** need your app to identify users and send events through the Flagsmith SDK.
-- **A local model is slow** for plain-words requests the rules can't compile (10–40 s on a 16 GB Mac); watches
-  themselves are instant.
-- **Flagsmith tokens carry the person's full rights**; `fs` narrows what it does with them (grants) but can't narrow the
-  token itself.
-
 ## Contributing
 
-Recipes, new things to watch, and reports from running fs on Linux and Windows are especially welcome. See
-[CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [Apache 2.0](LICENSE).
+Recipes, new things to watch, and reports from running `fs` on Linux and Windows are especially welcome; see
+[CONTRIBUTING.md](CONTRIBUTING.md). Open problems where help would make the biggest difference:
+
+- **Catch up after downtime.** Changes made while `fs` is stopped can be missed (the free plan's audit log API has no
+  history to replay). Comparing watched objects with their last snapshot on startup would close the gap.
+- **Old and new values in Flagsmith's audit webhook.** The payload says what changed but not from what to what, so
+  `fs` keeps its own copies to compute diffs. Adding them upstream in Flagsmith would make every diff exact.
+- **Linux and Windows.** Only macOS is tested. Windows still needs a background service and desktop notifications.
+- **Faster plain-words requests on small machines.** More compiler rules mean fewer requests that need a model.
+- **More derived reads and recipes**: what else do you want to be told about?
+
+Licensed under [Apache 2.0](LICENSE).

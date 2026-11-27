@@ -15,6 +15,18 @@ own Flagsmith and OS**: Linux and Windows reports are especially welcome.
 | Add guidance for an area | `assistant/skills/*.md` | no |
 | Improve the VS Code extension | `vscode/extension.js` (plain JavaScript, no build step) | yes |
 
+## Where you can help (open problems)
+
+| Problem | Where to start |
+|---|---|
+| **Catch up after downtime.** Changes made while `fs` is stopped can be missed: the free plan's audit log API has no history to replay. | On startup, compare each watched object with its last snapshot (`object_cache` in `assistant/watch/engine.py`) and report what changed while it was down. |
+| **Exact diffs from Flagsmith.** The `AUDIT_LOG_CREATED` payload has no old/new values, so `fs` keeps its own copies; the first alert about an object it has never seen can't show a diff. | Upstream in Flagsmith: add `change_details` (its `AuditLogChangeDetailsSerializer`) to the webhook payload in `api/audit/signals/__init__.py`. Then use it in `_what_changed`. |
+| **Linux and Windows.** Only macOS is tested. Windows has no background service or desktop notifications yet. | `assistant/daemon.py` (a Windows service or scheduled task), `_notify` in `assistant/cli.py` (Windows toasts). Run the fast suites on your OS and report. |
+| **Faster plain-words requests on small machines.** A local model takes 10–40 s for requests the rules can't compile. | More rules in `assistant/watch/compiler.py`, each with a test case. |
+| **Experiment results need the app's events.** Results only appear once the app identifies users and sends events through the Flagsmith SDK. | A recipe or a `fs doctor` check that tells people when an experiment has no exposures yet. |
+| **Tokens carry full rights.** `fs` narrows what it does with a Flagsmith token (signed grants), but can't narrow the token itself. | Support for scoped tokens or OAuth when Flagsmith offers them (`assistant/obo.py`). |
+| **More things to watch.** | New derived reads in `assistant/fs_reads.py`, and recipes. |
+
 ## Development setup
 
 ```bash
