@@ -351,9 +351,11 @@ def _notify(title: str, text: str, url: str = "") -> None:
     import subprocess
     if sys.platform == "darwin":
         from .config import HOME
+        from . import bundled
         app = Path(HOME) / "data" / "fs.app"
-        if not app.exists() and (Path(__file__).resolve().parent.parent / "notifier" / "build.sh").exists():
-            subprocess.run([str(Path(__file__).resolve().parent.parent / "notifier" / "build.sh"), str(app)], capture_output=True)
+        src = bundled.path("notifier")
+        if not app.exists() and src and shutil.which("swiftc"):       # needs the Xcode command line tools
+            subprocess.run(["bash", str(src / "build.sh"), str(app)], capture_output=True)
         first, _, rest = text.partition("\n")
         if app.exists():          # fs's own notifier: listed as "fs" in Notification settings
             subprocess.run(["open", "-n", "-g", str(app), "--args", title, first[:200], rest.strip()[:200], url], capture_output=True)
@@ -500,6 +502,41 @@ def cmd_decide(args, approve: bool) -> int:
     return 0
 
 
+def cmd_vscode(args) -> int:
+    """Build the VS Code extension from this install and add it to VS Code."""
+    from . import bundled
+    from .config import HOME
+    vsix = bundled.build_vsix(Path(HOME) / "data")
+    print(f"Built {vsix}")
+    if args.action == "build":
+        return 0
+    code = bundled.code_cli()
+    if not code:
+        print(f"{RED}VS Code's `code` command wasn't found.{END} In VS Code: Extensions → ⋯ → Install from VSIX… → {vsix}")
+        return 1
+    r = subprocess.run([code, "--install-extension", str(vsix), "--force"], capture_output=True, text=True)
+    print(f"{GREEN}Installed in VS Code.{END} Reload the window (Developer: Reload Window); look for the bell."
+          if r.returncode == 0 else f"{RED}VS Code refused:{END} {(r.stderr or r.stdout).strip()[:300]}")
+    return r.returncode
+
+
+def cmd_connect(args) -> int:
+    """Connect Flagsmith's change feed to this fs, with your own Flagsmith sign-in (no admin password file)."""
+    c = _client(args.port)
+    url = args.url or "http://host.docker.internal:8800"
+    r = c.post("/api/connect-feed", json={"url": url.rstrip("/") + "/api/hooks/flagsmith", "remove": args.remove})
+    d = r.json()
+    for line in d.get("done", []):
+        print(f"  {GREEN}✓{END} {line}")
+    for line in d.get("skipped", []):
+        print(f"  {DIM}· {line}{END}")
+    for line in d.get("failed", []):
+        print(f"  {RED}✗{END} {line}")
+    if not args.remove and d.get("done"):
+        print(f"\nFlagsmith will send changes to {url}. Check it arrives: change any flag, then {BOLD}fs alerts --history{END}.")
+    return 0 if not d.get("failed") else 1
+
+
 def cmd_whoami(args) -> int:
     """Your sign-in, for the VS Code extension (and scripts): where the agent is and how to reach your alerts."""
     import json as _j
@@ -615,6 +652,13 @@ def _main(argv: list[str] | None = None) -> int:
         d.add_argument("--note", default="")
         d.add_argument("--confirm", help="for permanent deletes: the flag's name (otherwise you're asked)")
         d.add_argument("--port", type=int)
+    vs = sub.add_parser("vscode", help="install the VS Code extension (or just build it)")
+    vs.add_argument("action", choices=["install", "build"], nargs="?", default="install")
+    cn = sub.add_parser("connect", help="connect Flagsmith's change feed to this fs (needs Flagsmith admin rights)")
+    cn.add_argument("--url", help="where Flagsmith can reach this fs (default: http://host.docker.internal:8800, "
+                                  "for Flagsmith in Docker on this machine; Flagsmith Cloud needs a public URL or tunnel)")
+    cn.add_argument("--remove", action="store_true", help="disconnect it again")
+    cn.add_argument("--port", type=int)
     wh = sub.add_parser("whoami", help="who you're signed in as (--json for editors and scripts)")
     wh.add_argument("--json", action="store_true")
     wh.add_argument("--port", type=int)
@@ -635,7 +679,7 @@ def _main(argv: list[str] | None = None) -> int:
         v.add_argument("text", nargs="+")
         v.add_argument("--port", type=int)
     argv = list(sys.argv[1:] if argv is None else argv)
-    known = {"init", "up", "doctor", "chat", "version", "login", "alerts", "watches", "stop", "daemon", "whoami", "approvals", "approve", "decline", "watch", "schedule", "do", "ask", "-h", "--help"}
+    known = {"init", "up", "doctor", "chat", "version", "login", "alerts", "watches", "stop", "daemon", "whoami", "approvals", "approve", "decline", "vscode", "connect", "watch", "schedule", "do", "ask", "-h", "--help"}
     if argv and argv[0] in ("mcp", "jobs", "log"):
         sys.exit(f"fs {argv[0]} isn't built yet. For now: keep `fs up` (the agent) and `fs alerts` (notifications) running.")
     bare = bool(argv) and argv[0] not in known
@@ -654,6 +698,10 @@ def _main(argv: list[str] | None = None) -> int:
         return cmd_daemon(args)
     if args.cmd == "whoami":
         return cmd_whoami(args)
+    if args.cmd == "vscode":
+        return cmd_vscode(args)
+    if args.cmd == "connect":
+        return cmd_connect(args)
     if args.cmd == "approvals":
         return cmd_approvals(args)
     if args.cmd in ("approve", "decline"):

@@ -20,6 +20,16 @@ fs watch "tell me when an experiment has a winner, until I say stop"
 It works with any Flagsmith (the free open-source build, self-hosted or Flagsmith Cloud), acts only with your own
 Flagsmith permissions, and runs on your machine with a local or hosted model.
 
+## Install
+
+```bash
+uv tool install git+https://github.com/rum1887/fs       # or: pipx install git+https://github.com/rum1887/fs
+fs init && fs daemon install && fs login && fs connect
+fs vscode install                                       # optional: the VS Code extension
+```
+macOS is tested; Linux and Windows are expected to work, with a few gaps (Windows has no background service or desktop
+notifications yet). Details, Flagsmith Cloud and tunnels, and models: **[docs/INSTALL.md](docs/INSTALL.md)**.
+
 ## Quick start
 
 ```bash
@@ -84,10 +94,10 @@ Flagsmith ─► change feed (signed webhook, answered at once)
 
 ### Connect the change feed (once per organisation, by an admin)
 ```bash
-FLAGSMITH_ADMIN_ENV=path/to/admin.env .venv/bin/python scripts/connect_audit_webhook.py   # --remove to undo
+fs connect                    # with your own Flagsmith sign-in; --url for Flagsmith elsewhere; --remove to undo
 ```
-This adds one signed organisation webhook pointing at your `fs`. Flag changes also use the environment webhooks,
-which carry the exact before/after.
+This adds one signed organisation webhook (every change) and one per environment (each flag's exact before/after).
+Flagsmith has to be able to reach your `fs`: see [docs/INSTALL.md](docs/INSTALL.md#connecting-the-change-feed).
 
 ## Acting on what you see
 
@@ -119,20 +129,14 @@ The VS Code extension ([`vscode/`](vscode/)) is a client of the same agent:
 
 ## Recipes
 
-[`recipes/`](recipes/) collects real use cases built from these pieces. Add yours.
+[`recipes/`](recipes/) collects real use cases built from these pieces. Add yours (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - [Delete stale flags in Flagsmith and in code](recipes/delete-stale-flags/): code first, flag last, every change approved
 - [Retire the losing variant of an experiment](recipes/retire-losing-variant/)
 
-## Setup
+## Setup and models
 
-Needs Python 3.12+, [`uv`](https://docs.astral.sh/uv/), and a Flagsmith with its task processor (for example
-Flagsmith's own `docker-compose.yml`; `EXPERIMENTATION_ENABLED=true` for experiments).
-
-```bash
-uv venv -p 3.12 .venv && uv pip install -p .venv -e .     # gives you the `fs` command
-fs init                                                   # your Flagsmith URL and your model
-fs login && fs daemon install
-```
+Install and platform details are in [docs/INSTALL.md](docs/INSTALL.md); working on fs itself is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Models.** Watches don't need a model when they fire; plain-words requests that the rules can't compile do.
 
@@ -168,3 +172,8 @@ health) for trying it out; `harbor/` is the sample store that the guardrails and
   themselves are instant.
 - **Flagsmith tokens carry the person's full rights**; `fs` narrows what it does with them (grants) but can't narrow the
   token itself.
+
+## Contributing
+
+Recipes, new things to watch, and reports from running fs on Linux and Windows are especially welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md). Licensed under [Apache 2.0](LICENSE).
