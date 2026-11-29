@@ -8,6 +8,7 @@ import re
 import time
 
 from . import scheduler, scheduler_agent, store, watcher_agent
+from .watch import polled
 
 OFFERS: dict[str, dict] = {}      # person -> the one open offer
 LAST: dict[tuple[str, str], float] = {}   # (person, what) -> when it was last offered, so we don't nag
@@ -101,11 +102,11 @@ async def handle(me: str, token: str, perms: dict, text: str) -> bool:
             if not offer.get("call"):
                 return True
         if offer.get("call") and offer.get("spec"):  # …plus its results
-            msg = await watcher_agent.create_read(me, token, offer["call"], offer["label"], offer.get("when") or "", exp, until, text)
+            msg = await polled.create_read(me, token, offer["call"], offer["label"], offer.get("when") or "", exp, until, text)
             store.add_message(me, "self", "assistant", msg)
             return True
         if offer.get("call"):
-            msg = await watcher_agent.create_read(me, token, offer["call"], offer["label"], offer.get("when") or "", exp, until, text)
+            msg = await polled.create_read(me, token, offer["call"], offer["label"], offer.get("when") or "", exp, until, text)
         else:
             msg = await watcher_agent.create(me, token, {"kind": "flag", "flag": offer["flag"], "env": offer["env"], "condition": "any",
                                                          "expires": exp, "until": until}, text)
@@ -171,5 +172,5 @@ async def _answer_target(me: str, token: str, offer: dict, text: str) -> bool:
         await create_event_watch(me, token, spec, words, exp, until)
     if call:
         store.add_message(me, "self", "assistant",
-                          await watcher_agent.create_read(me, token, call, f"results of {offer.get('pick')}", EXPERIMENT_WATCH, exp, until, words))
+                          await polled.create_read(me, token, call, f"results of {offer.get('pick')}", EXPERIMENT_WATCH, exp, until, words))
     return True

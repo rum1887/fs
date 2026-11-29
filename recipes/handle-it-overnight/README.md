@@ -13,7 +13,7 @@ fs watch "if new_checkout goes unhealthy in production, turn it off, pre-approve
 ```
 `fs` creates the watch (Flagsmith's Feature Health, instant) and a card that says exactly what will run:
 
-> pre-approve: turn new_checkout off in Production, when watch #e9 fires · valid until Fri 23:59 · at most 1 time
+> pre-approve: turn new_checkout off in Production, when watch #9 fires · valid until Fri 23:59 · at most 1 time
 
 If you can change Production, you approve it there and then. If you can't, it goes to someone who can: they get a
 notification and approve it with `fs approve 31` (or **Approve** in VS Code), and it will run with *their* access.
@@ -37,7 +37,7 @@ Archive, not delete: deletes can't be pre-approved, because they can't be undone
 ```bash
 fs watches          # what's armed, by whom, until when
 fs revoke 31        # disarm it (the watch still alerts you)
-fs stop e9          # stop the watch and disarm its action
+fs stop 9           # stop the watch and disarm its action
 ```
 
 ## What you get

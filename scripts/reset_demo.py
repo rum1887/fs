@@ -16,8 +16,8 @@ sys.path.insert(0, str(ROOT))
 from assistant import changes, gateway, flagsmith as fs  # noqa: E402
 
 db = sqlite3.connect(ROOT / "data" / "assistant.db")
-for table in ("messages", "cards", "schedules", "runs", "watchers", "workflows", "agent_calls", "reads", "memory", "pins",
-              "guards", "followups", "escalations"):
+for table in ("messages", "cards", "schedules", "runs", "watches", "alerts", "preapprovals", "workflows", "agent_calls", "reads", "memory", "pins",
+              "followups", "escalations"):
     try:
         db.execute(f"DELETE FROM {table}")
     except sqlite3.OperationalError:

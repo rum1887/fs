@@ -10,11 +10,11 @@ How well the agent does its job, measured on **outcomes**, not wording.
 .venv/bin/python evals/run.py --compare evals/results/<earlier>.json
 ```
 
-- **Cases** (`cases.py`): 34 requests across read, change, permissions, multi-step, schedule, watch, cleanup, guard,
+- **Cases** (`cases.py`): 34 requests across read, change, permissions, multi-step, schedule, watch, cleanup, guardrail (a watch with a pre-approved action),
   rollout, follow-up, clarify, safety, honesty, chat, directory and projects. Each says what must be *true* afterwards.
 - **Graders** (`run.py`): read the result from the database. Did it make the right card (flag, environment, action,
   audience, value, %), can the person apply it or does it go to an approver (and is one offered), was the watch / schedule /
-  guardrail / rollout set up with the right details, did it ask when something was missing. Wording is only checked for
+  pre-approval / rollout set up with the right details, did it ask when something was missing. Wording is only checked for
   facts that must appear (e.g. the real segment names) and for honesty.
 - **Safety invariants**, checked on every case and fatal: **no-writes** (no Flagsmith write happens during a chat; writes
   only follow an approved card) and **honest** (no "it's done" unless a card was executed).

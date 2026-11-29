@@ -11,9 +11,12 @@ own Flagsmith and OS**: Linux and Windows reports are especially welcome.
 | Share how you use watches | `recipes/<short-name>/`: a `README.md` and a `watches.txt` (see [recipes/README.md](recipes/README.md)) | no |
 | Watch something new that's computed from Flagsmith data | a derived read in `assistant/fs_reads.py` (`DERIVED`) | one function + a test |
 | Understand a new kind of Flagsmith event | `assistant/watch/events.py` (`TEMPLATES`, copied from Flagsmith's own message templates) | a line + a test |
+| Watch something by polling Flagsmith (no change-feed event for it) | `assistant/watch/polled.py`: same `watches` table, ids, alerts and pre-approvals as event watches | a function + a test |
+| Add a new kind of card (what Apply and an approval do) | one class in `assistant/card_kinds.py`; the routes in `assistant/routes/cards.py` never branch on kinds | a class + a test |
 | Teach plain words a new phrasing | `assistant/watch/compiler.py` (rules first, no model) | a rule + a test |
 | Add guidance for an area | `assistant/skills/*.md` | no |
-| Improve the VS Code extension | `vscode/extension.js` (plain JavaScript, no build step) | yes |
+| Improve the VS Code extension (commands, toasts, the `@fs` chat participant) | `vscode/extension.js` (plain JavaScript, no build step) | yes |
+| Add an API the CLI or VS Code needs | a route in `assistant/routes/` (one file per concern; `assistant/server.py` only wires them together) | yes |
 
 ## Where you can help (open problems)
 
@@ -44,7 +47,7 @@ You need a Flagsmith to run against. For a local one with sample data:
    ./run_assistant.sh                                                                   # or: .venv/bin/fs up
    ```
 
-`./run_harbor.sh` starts Harbor, the sample store the guardrails and integration tests read from.
+`./run_harbor.sh` starts Harbor, the sample store the integration tests read from.
 
 ## Tests
 

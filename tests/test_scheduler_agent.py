@@ -99,8 +99,6 @@ sre_key = next(k for k in oncall if team.PEOPLE[k]["role"] == "sre")
 sre = session(sre_key)
 print(f"(on call now: {', '.join(team.PEOPLE[k]['name'] for k in oncall)})")
 
-chats = flag.get("/api/state?chat=scheduler").json()["chats"]
-check(not any(c["peer"] == "scheduler" for c in chats), "no separate Scheduler chat: plans arrive in 'My agent'")
 
 # 1. a daily read-only job Flag can approve himself
 t0 = time.time()
@@ -159,7 +157,7 @@ flag.post("/api/chats/self/send", json={"text": "tomorrow at 10am set free_shipp
 handed = wait(lambda: any(m["content"] == "→ Scheduler agent" for m in new(flag, "self", since)["messages"]), 300)
 c6 = wait(lambda: next((c for c in flag.get("/api/state?chat=self").json()["cards"].values()
                         if "Free returns" in c["summary"]), None), 30)
-check(handed and c6 and c6["when"]["time"] == "10:00", "the orchestrator routed it to the Scheduler agent, which made the plan")
+check(handed and c6 and c6["when"]["time"] == "10:00", "the agent handed it to the Scheduler agent, which made the plan")
 
 # 6. free-form text through the local model
 t0 = time.time()

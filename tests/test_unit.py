@@ -16,7 +16,7 @@ os.environ["ASSISTANT_DB"] = str(Path(tempfile.mkdtemp()) / "unit.db")
 os.environ["AGENT_VAULT_KEY"] = base64.b64encode(b"k" * 32).decode()    # no keychain needed
 os.environ["AGENT_OBO_ENFORCE"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from assistant import flagsmith as fs, obo, scheduler_agent, vault, watcher_agent, guard_agent  # noqa: E402
+from assistant import flagsmith as fs, obo, preapproved, scheduler_agent, vault, watcher_agent  # noqa: E402
 from assistant.agent import CLAIM, tools_now  # noqa: E402
 
 fails = 0
@@ -97,9 +97,9 @@ check(found and exp and 47 <= (exp - time.time()) / 3600 <= 49, "watch: for the 
 found, exp, _ = watcher_agent.parse_duration("watch dark_mode in production", IST)
 check(not found, "watch: no duration given → none assumed")
 
-# ---- guardrail parsing ----
-g = guard_agent.parse("if checkout completion drops below 60% in prod, turn new_checkout off", ["new_checkout"])
-check(g["threshold"] == 60 and g["op"] == "below" and g["action"] == "turn_off", "guard: threshold, direction, action")
+# ---- guardrails are watches with a pre-approved action ----
+w, a, v = preapproved.split("if new_checkout goes unhealthy in production, turn it off, pre-approved until tonight")
+check(a["action"] == "turn_off" and v == "tonight" and "unhealthy" in w, "guardrail: a health watch + a pre-approved turn-off")
 
 # ---- honesty guard ----
 check(CLAIM.search("I've turned on dark mode for staff") and CLAIM.search("dark_mode is now on"), "honesty: done-claims are caught")

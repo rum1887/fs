@@ -7,7 +7,8 @@ Your personal Flagsmith agent in the editor. It talks to the fs agent already ru
 |---|---|
 | 🔔 toast when something you watch changes (who, what, diff) | `fs alerts` |
 | status bar bell → recent alerts · "Open full alert history" | `fs alerts --history` |
-| sidebar **Flagsmith (fs)** → Watches (✕ to stop one) | `fs watches` · `fs stop e3` |
+| sidebar **Flagsmith (fs)** → Watches (✕ to stop one) | `fs watches` · `fs stop 3` |
+| **@fs** in the chat (Copilot Chat): “@fs watch new_checkout in prod today”, `/ask`, `/do`, `/schedule`, `/watches`, `/approvals`. The agent's questions come back as one-click answers, cards as **Apply / Send / Cancel** buttons | the same words after `fs watch` / `fs ask` / `fs do` |
 | right-click a flag name → **fs: Watch this flag** | `fs watch "tell me if anyone changes new_checkout today"` |
 | **fs: Watch…** | `fs watch "tell me if anyone edits a segment this week"` |
 | **fs: Ask…** (read-only) | `fs ask "is dark mode on in prod?"` |

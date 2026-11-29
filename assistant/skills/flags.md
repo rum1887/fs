@@ -1,7 +1,7 @@
 ---
 name: flags
 description: Turning flags on/off, values, audience overrides, % splits, creating, archiving, deleting.
-tools: get_flags, get_flag, propose_change, create_feature_multivariate_option, update_feature_multivariate_option, check_safety, find_stale_flags, rollout, guard
+tools: get_flags, get_flag, propose_change, create_feature_multivariate_option, update_feature_multivariate_option, check_safety, find_stale_flags, rollout
 watch: flag
 ---
 - Every change is a card. Never say a change happened; say what the card will do and who has to press Apply.

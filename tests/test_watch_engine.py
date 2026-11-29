@@ -161,7 +161,7 @@ new = alerts_for("smith")[before:]
 body = __import__("json").loads(new[0]["body"]) if new else {}
 check(len(new) == 1 and {wa, wb} <= set(body.get("watches", [])), f"engine: overlapping watches → one alert listing both ({body.get('watches')})")
 msg = [m["content"] for m in store.messages("smith", "self")][-1]
-check(f"#e{wa}" in msg and f"#e{wb}" in msg, f"engine: the alert names the watches as #e… ({msg.splitlines()[-1]})")
+check(f"#{wa}" in msg and f"#{wb}" in msg and "#e" not in msg, f"engine: the alert names the watches as #N ({msg.splitlines()[-1]})")
 
 # ---- item-set watches (stale flags, experiment winners, any derived read): one alert per NEW item, no model ----
 from assistant import fs_reads, watcher_agent  # noqa: E402
@@ -182,20 +182,17 @@ async def fake_run(token, call):
 
 real_run, fs_reads.run = fs_reads.run, fake_run
 call = {"tool": "fs:stale_flags", "args": {"days": 7}}
-msg = asyncio.run(watcher_agent.create_read("smith", "t", call, "flags going stale", "", None, "until you stop it", "tell me when a flag goes stale"))
-with watcher_agent.conn() as c:
-    w = dict(c.execute("SELECT * FROM watchers ORDER BY id DESC LIMIT 1").fetchone())
+from assistant.watch import polled  # noqa: E402
+msg = asyncio.run(polled.create_read("smith", "t", call, "flags going stale", "", None, "until you stop it", "tell me when a flag goes stale"))
+wid = engine.last_id("smith")
+check(f"#{wid}" in msg and not any(x in msg for x in ("#e", "#p")), "one id scheme: a polled watch is #N like an event watch")
+check(engine.source(next(x for x in engine.active("smith") if x["id"] == wid)) == "poll", "polled watches share the watches table")
 
 
 def check_once():
-    with watcher_agent.conn() as c:
-        row = dict(c.execute("SELECT * FROM watchers WHERE id=?", (w["id"],)).fetchone())
-    snap = __import__("json").loads(row["snapshot"])
-    snap["checked"] = 0                            # due now
-    row["snapshot"] = __import__("json").dumps(snap)
-    with watcher_agent.conn() as c:
-        c.execute("UPDATE watchers SET snapshot=? WHERE id=?", (row["snapshot"], row["id"]))
-    asyncio.run(watcher_agent._check_read(row, "t"))
+    row = next(x for x in engine.active("smith") if x["id"] == wid)
+    row["state"]["checked"] = 0                    # due now
+    asyncio.run(polled.check(row, "t"))
 
 
 items_alerts = lambda: [a for a in alerts_for("smith") if __import__("json").loads(a["body"]).get("kind") == "item"]
@@ -210,6 +207,7 @@ check(len(second) == 2 and "holiday_banner_2025" in second[-1]["title"], "items:
 check(len(third) == 2, "items: a flag that stops being stale doesn't alert")
 body = __import__("json").loads(first[0]["body"])
 check(body["subject"] == {"type": "flag", "name": "legacy_search_v1"}, "items: the alert carries its subject (a flag), so its actions follow")
+check(body["watch"] == wid and first[0]["watch"] == wid, "items: the alert names its watch, like event alerts do")
 last = [m["content"] for m in store.messages("smith", "self") if "legacy_search_v1 looks stale" in m["content"]][-1]
 check("fs: Clean up this flag (legacy_search_v1)" in last and 'fs do "archive legacy_search_v1"' in last,
       "items: a flag subject offers code clean-up and archive")
@@ -269,6 +267,41 @@ for chance, n, want, label in ((0.85, 195, 0, "85% < 95%: no winner yet"), (0.97
                                               and "purchase_completed" in items[0]["lines"][0]))
     check(ok, f"winners: {label} ({[i['title'] for i in items]})")
 fs_reads._run_tool, _ex.experiments, _ex.metrics = _real_run_tool, _real_exps, _real_metrics
+
+# ---- an older database: event watches (#e…) and polled watches (#…) in two tables become one ----
+import sqlite3  # noqa: E402
+old_db = Path(tempfile.mkdtemp()) / "old.db"
+o = sqlite3.connect(old_db)
+o.executescript("""
+CREATE TABLE event_watches (id INTEGER PRIMARY KEY, owner TEXT, project INTEGER, spec TEXT, label TEXT, text TEXT,
+    active INTEGER DEFAULT 1, created REAL, expires REAL, fired INTEGER DEFAULT 0, last_fire REAL);
+CREATE TABLE watchers (id INTEGER PRIMARY KEY, owner TEXT, kind TEXT, flag TEXT, env TEXT, condition TEXT, snapshot TEXT,
+    active INTEGER, created REAL, fired INTEGER DEFAULT 0, once INTEGER DEFAULT 0, text TEXT, expires REAL);
+CREATE TABLE preapprovals (id INTEGER PRIMARY KEY, owner TEXT, watch TEXT, card INTEGER, action TEXT, approver TEXT,
+    approved_at REAL, valid_until REAL, runs_left INTEGER, status TEXT, created REAL, last_result TEXT);
+""")
+o.execute("INSERT INTO event_watches(id, owner, project, spec, label, text, created) VALUES (1,'smith',1,'{\"kinds\":[\"segment\"]}','segments','t',0)")
+o.execute("INSERT INTO watchers VALUES (1,'smith','flagsmith','fs:stale_flags',NULL,'',?,1,0,2,0,'stale',NULL)",
+          (json.dumps({"call": {"tool": "fs:stale_flags", "args": {"days": 7}}, "label": "flags going stale", "value": {"items": {}}, "digest": "", "checked": 0}),))
+o.execute("INSERT INTO watchers VALUES (2,'smith','flag','dark_mode','Production','on',?,1,0,0,0,'dm',NULL)",
+          (json.dumps({"enabled": False, "value": None, "overrides": []}),))
+o.execute("INSERT INTO watchers VALUES (3,'smith','requests',NULL,NULL,'any','{}',1,0,0,0,'asks',NULL)")
+o.execute("INSERT INTO preapprovals(owner, watch, status) VALUES ('smith','e1','armed'), ('smith','1','armed'), ('smith','2','armed')")
+o.commit(); o.close()
+_db, store.DB = store.DB, old_db
+ws = {w["label"]: w for w in engine.active("smith")}
+check(set(ws) == {"segments", "flags going stale", "when dark_mode changes in Production"},
+      f"migration: both kinds of watch are now rows of one table ({sorted(ws)}); the approvals watch is gone (always delivered)")
+check(ws["segments"]["id"] == 1 and engine.source(ws["segments"]) == "events", "migration: event watches keep their number (#e1 → #1)")
+stale, dm = ws["flags going stale"], ws["when dark_mode changes in Production"]
+check(engine.source(stale) == "poll" and stale["spec"]["call"]["tool"] == "fs:stale_flags" and stale["fired"] == 2 and "call" not in stale["state"],
+      "migration: a polled read keeps its call, its state and its count")
+check(dm["spec"] == {"source": "poll", "flag": "dark_mode", "env": "Production", "change": "on"}, "migration: a polled flag keeps its condition")
+with engine.conn() as c:
+    pa = sorted(r["watch"] for r in c.execute("SELECT watch FROM preapprovals"))
+check(pa == sorted(["1", str(stale["id"]), str(dm["id"])]), f"migration: pre-approvals follow their watch to its new id ({pa})")
+check(engine.parse_id("#e7") == 7 == engine.parse_id("7") and engine.parse_id("x") is None, "ids: #e7 (older) and 7 mean the same watch")
+store.DB = _db
 
 print(f"\n{'ALL PASSED' if not fails else f'{fails} FAILED'}")
 sys.exit(1 if fails else 0)

@@ -4,7 +4,7 @@ STATUS: dict[str, str] = {}
 LABELS = {
     "snapshot": "Reading your flags in Flagsmith", "get_flags": "Reading flags", "get_flag": "Looking at {flag}",
     "propose_change": "Preparing a card for {flag}", "schedule": "Planning when to run it", "watch": "Setting up a watch",
-    "guard": "Setting up a guardrail", "rollout": "Planning the rollout", "check_safety": "Checking whether {flag} is safe",
+    "rollout": "Planning the rollout", "check_safety": "Checking whether {flag} is safe",
     "find_stale_flags": "Checking every flag for staleness", "team": "Looking at the team",
     "who_can_approve": "Finding who can approve", "message_teammate": "Messaging {person}", "manage": "Looking at your {kind}",
     "after_approval": "Saving a follow-up", "remember": "Remembering that", "directory": "Checking the company directory",

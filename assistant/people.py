@@ -25,9 +25,9 @@ async def refresh(token: str, max_age: float = 60) -> None:
 
 def _changes() -> dict[str, tuple[float, str, str]]:
     """key -> (time, flag, env) of the last change they made in Flagsmith, from webhooks."""
-    from . import watcher_agent
+    from .watch import polled
     out = {}
-    for (flag, env), (email, ts) in watcher_agent.CHANGED_BY.items():
+    for (flag, env), (email, ts) in polled.CHANGED_BY.items():
         k = team.email_to_key(email or "")
         if k and ts > out.get(k, (0,))[0]:
             out[k] = (ts, flag, env)

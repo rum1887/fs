@@ -46,12 +46,11 @@ DEFAULTS: dict[str, dict] = {
         "peer_messages": 4,            # a teammate's own recent messages their agent may quote
     },
     "background": {                    # seconds between checks
-        "watcher_seconds": 10, "guard_seconds": 30, "workflow_seconds": 5, "scheduler_seconds": 15,
+        "watcher_seconds": 10, "workflow_seconds": 5, "scheduler_seconds": 15,
     },
     "thresholds": {
         "rollout_max_drop_points": 15, # a rollout pauses if the new variant converts this many points worse
         "rollout_min_checkouts": 5,
-        "guard_min_checkouts": 5,      # a guardrail needs this many checkouts in the last hour before it judges
     },
     "server": {"db": str(HOME / "data" / "assistant.db"), "port": 8800},
 }

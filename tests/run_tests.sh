@@ -4,7 +4,7 @@
 # Shares Flagsmith (8010), the MCP server (8030), Harbor (8700/8701) and Ollama; flag changes are restored afterwards.
 #
 #   tests/run_tests.sh                     all suites
-#   tests/run_tests.sh test_conversation   one suite
+#   tests/run_tests.sh test_obo            one suite
 set -u
 cd "$(dirname "$0")/.."
 export ASSISTANT_DB="$PWD/data/test-assistant.db" ASSISTANT_URL="http://localhost:8899"
@@ -16,9 +16,9 @@ APP=$!
 # whatever the tests do (or if one crashes), every flag goes back to how it was
 .venv/bin/python scripts/flag_snapshot.py save data/flags-before-tests.json
 trap 'kill $APP 2>/dev/null; .venv/bin/python scripts/flag_snapshot.py restore data/flags-before-tests.json' EXIT
-for _ in $(seq 30); do curl -s -o /dev/null localhost:8899/ && break; sleep 0.5; done
+for _ in $(seq 30); do curl -s -o /dev/null localhost:8899/api/alerts && break; sleep 0.5; done
 
-suites=("$@"); [ ${#suites[@]} -eq 0 ] && suites=(e2e test_orchestrator test_conversation test_scheduler_agent test_watch_workflow test_guard test_flagsmith_features test_connectors test_obo)
+suites=("$@"); [ ${#suites[@]} -eq 0 ] && suites=(e2e test_scheduler_agent test_watch_workflow test_flagsmith_features test_obo)
 status=0
 for s in "${suites[@]}"; do
   echo "=== $s"

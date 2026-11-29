@@ -5,7 +5,7 @@
                  reads run in parallel; anything that changes Flagsmith becomes a CARD for a person to approve
             ─► the model's answer, written from what the tools returned
 
-The capabilities (cards, schedules, watches, guardrails, rollouts, teammates, any Flagsmith MCP tool) are tools here.
+The capabilities (cards, schedules, watches with pre-approved actions, rollouts, teammates, any Flagsmith MCP tool) are tools here.
 Understanding is the model's job; there are no keyword rules. Tools hand the existing, tested code a clean standard
 command built from the model's structured arguments. Safety stays in code: permissions are checked by Flagsmith,
 and no write happens without an approved card.
@@ -17,10 +17,10 @@ import json
 import re
 import time
 
-from . import (brain, changes, create_agent, experiments, followups, gateway, guard_agent, llm, orchestrator, people, scheduler, scheduler_agent,
+from . import (cards, changes, experiments, flag_facts, followups, gateway, llm, people, scheduler, scheduler_agent,
                store, team, tools_agent, watcher_agent, workflow_agent)
 from . import flagsmith as fs
-from .watch import events as _events
+from .watch import engine, events as _events, polled
 from .config import CFG, CONTEXT, MEMORY
 
 AGENT = {"max_steps": 6, **CFG.get("agent", {})}
@@ -34,7 +34,7 @@ _LOOK = {"get_flags", "get_flag", "search_flagsmith_tools", "flagsmith", "experi
          "directory", "check_safety"}
 VERBS = {
     "ask": _LOOK | {"remember", "manage"},                                       # every read; nothing that changes Flagsmith
-    "do": _LOOK | {"propose_change", "set_up_experiment", "create_metric", "create_segment", "find_stale_flags", "rollout", "guard",
+    "do": _LOOK | {"propose_change", "set_up_experiment", "create_metric", "create_segment", "find_stale_flags", "rollout",
                    "message_teammate", "reassign_request", "after_approval", "manage"},   # changes, always as cards
     "watch": _LOOK | {"watch", "manage"},
     "schedule": _LOOK | {"schedule", "manage"},
@@ -117,10 +117,6 @@ TOOLS = [
          "tell_me_when": {"type": "string", "description": "flagsmith: what change matters, in the person's words; empty = any change"},
          "label": {"type": "string", "description": "flagsmith: a short name for what's watched"},
          "duration": {"type": "string", "description": "e.g. 'the next 2 days', 'today', 'until I say stop'"}}, ["what", "duration"]),
-    _fn("guard", "A pre-approved guardrail: if a metric breaks a threshold, switch the flag automatically. Metric available: "
-        "checkout completion (%).", {"flag": {"type": "string"}, "environment": ENV, "below_percent": {"type": "number"},
-                                     "action": {"type": "string", "enum": ["turn_off", "turn_on"]},
-                                     "duration": {"type": "string"}}, ["flag", "environment", "below_percent"]),
     _fn("rollout", "A step-by-step rollout that runs on its own after one approval, with a health check before each step. "
         "audiences in order (the last step is always everyone), interval like '1 hour' or '1 minute'.",
         {"flag": {"type": "string"}, "environment": ENV, "audiences": {"type": "array", "items": {"type": "string"}},
@@ -175,13 +171,26 @@ TOOLS = [
         "list_project_environments(project_pk), get_feature_code_references. For others use search_flagsmith_tools.",
         {"tool": {"type": "string"}, "arguments": {"type": "object"}}, ["tool"]),
 ]
-TITLES = {"create_metric": "experiments", "set_up_experiment": "experiments", "experiment_results": "experiments", "create_segment": "tools", "propose_change": "change", "schedule": "scheduler", "watch": "watcher", "guard": "guard", "rollout": "workflow",
+TITLES = {"create_metric": "experiments", "set_up_experiment": "experiments", "experiment_results": "experiments", "create_segment": "tools", "propose_change": "change", "schedule": "scheduler", "watch": "watcher", "rollout": "workflow",
           "check_safety": "insights", "get_flags": "insights", "get_flag": "insights", "find_stale_flags": "cleanup",
           "team": "delegation", "who_can_approve": "delegation", "message_teammate": "delegation", "manage": "scheduler",
           "flagsmith": "tools", "search_flagsmith_tools": "tools", "directory": "delegation", "reassign_request": "delegation"}
-SELF_DESCRIBING = {"create_metric", "set_up_experiment", "propose_change", "schedule", "watch", "guard", "rollout", "create_segment", "find_stale_flags",
+SELF_DESCRIBING = {"create_metric", "set_up_experiment", "propose_change", "schedule", "watch", "rollout", "create_segment", "find_stale_flags",
                    "message_teammate", "reassign_request", "after_approval", "remember", "manage"}
 READS = {"experiment_results", "get_flags", "get_flag", "team", "who_can_approve", "search_flagsmith_tools", "check_safety", "directory"}
+
+
+def note(me: str, agent_name: str) -> None:
+    """A small grey line saying which part of the agent handled it."""
+    store.add_message(me, "self", "system", f"→ {gateway.AGENTS[agent_name]['title']}")
+
+
+async def _list_requests(me: str) -> None:
+    """Requests you made that are waiting, and requests waiting on you."""
+    mine, inbox = store.cards_for(me)
+    out = [f"#{c['id']} {c['summary']} · waiting on {team.first(c['approver'])}" for c in mine if c["status"] == "sent"]
+    out += [f"#{c['id']} {team.first(c['owner'])} asks: {c['summary']} · fs approve {c['id']}" for c in inbox if c["status"] == "sent"]
+    store.add_message(me, "self", "assistant", "Waiting:\n" + "\n".join(out) if out else "Nothing is waiting, on you or on anyone else.")
 
 
 def _email_of(me: str, who: str | None) -> str | None:
@@ -247,13 +256,12 @@ async def snapshot(me: str, token: str, perms: dict) -> str:
 
 RULES = """How you work:
 - Use tools for anything about Flagsmith or the team; the snapshot above is live, but call tools for detail. Never invent flags, segments, people or numbers.
-- Every change goes through propose_change (or schedule/rollout/guard): that makes a card. A card is NOT a change: say "I've prepared a card" and who must apply or approve it. Never say something is on, off, changed or done unless a tool result says it was executed.
+- Every change goes through propose_change (or schedule/rollout, or a watch with a pre-approved action): that makes a card. A card is NOT a change: say "I've prepared a card" and who must apply or approve it. Never say something is on, off, changed or done unless a tool result says it was executed.
 - Several things asked at once: do each (read tools can be called together). If something needs approval first, use after_approval for what should follow.
 - If something essential is missing (which flag, environment, how long), ask one short question instead of guessing.
 - Anything not in the snapshot (experiments, metrics, change requests, health, identities…): call the flagsmith tool; don't say it doesn't exist without checking.
 - Reply like a chat message: short, plain, specific. No JSON, no describing your reasoning."""
 from . import skills as _skills
-from .watch import events as _events
 RULES += ("\n\nSkills (guidance for an area; it's added to a tool's result the first time you use that area's tools):\n"
           + _skills.index())
 
@@ -275,7 +283,7 @@ async def _canonical(me, token, perms, handler_agent, text, fn):
     before = _last_id(me)
     async with gateway.acting_as(handler_agent):
         await fn(text)
-    for pend in (watcher_agent.PENDING, create_agent.PENDING, scheduler_agent.PENDING, orchestrator.PENDING):
+    for pend in (watcher_agent.PENDING, scheduler_agent.PENDING):
         pend.pop(me, None)       # the agent asks its own questions; no half-finished state left behind
     return {"posted": _posted(me, before)}
 
@@ -314,8 +322,7 @@ async def run_tool(me: str, token: str, perms: dict, name: str, a: dict) -> dict
     if name == "propose_change":
         # if the person's words fit several flags ("the banner"), don't let the model pick one: ask
         names = [f["name"] for f in await fs.flags(token, fs.prod())]
-        from . import answers as _answers
-        fits = _answers.find_flags(USER_TEXT.get(), names)
+        fits = flag_facts.find_flags(USER_TEXT.get(), names)
         if len(fits) > 1 and not any(n in USER_TEXT.get().lower() for n in names):
             return {"error": f"“{USER_TEXT.get()}” could mean {', '.join(fits)}; ask which one (offer them as options)"}
         if a.get("action") == "set_split" and not re.search(r"\d+\s*(%|percent)|\bhalf\b|\bsplit\b", USER_TEXT.get(), re.I):
@@ -323,7 +330,7 @@ async def run_tool(me: str, token: str, perms: dict, name: str, a: dict) -> dict
                              "flagsmith(tool=create_feature_multivariate_option, arguments={feature, string_value, type: unicode}); "
                              "otherwise ask what share of users should get which variation."}
         args = {**a, "environment": a.get("environment") or (fs.prod() if a.get("action") in changes.PROJECT_ACTIONS else None)}
-        r = await brain.propose(me, token, perms, args)
+        r = await cards.propose(me, token, perms, args)
         return {k: v for k, v in {"card": r.get("card"), "error": r.get("error"), "status": r.get("status"),
                                    "suggested_approver": r.get("suggested_approver")}.items() if v}
     if name == "schedule":
@@ -365,7 +372,7 @@ async def run_tool(me: str, token: str, perms: dict, name: str, a: dict) -> dict
                 return {"error": f"{e}; use search_flagsmith_tools to find the right read tool and its arguments"}
             _f, exp, label = watcher_agent.parse_duration(USER_TEXT.get(), scheduler.tz_of(me))
             try:
-                msg = await watcher_agent.create_read(me, token, call, a.get("label") or call["tool"].replace("_", " "),
+                msg = await polled.create_read(me, token, call, a.get("label") or call["tool"].replace("_", " "),
                                                       a.get("tell_me_when") or "", exp, label, USER_TEXT.get())
             except fs.FlagsmithError as e:
                 return {"error": tools_agent.refused(call["tool"], e)}
@@ -374,13 +381,6 @@ async def run_tool(me: str, token: str, perms: dict, name: str, a: dict) -> dict
         text = (f"notify me {a['duration']} when someone asks me to approve something" if a.get("what") == "approval_requests"
                 else f"tell me if anyone changes {a.get('flag', '')} in {a.get('environment') or 'Production'} for {a['duration']}")
         return await _canonical(me, token, perms, "watcher", text, lambda t: watcher_agent.handle(me, token, perms, t))
-    if name == "guard":
-        act = "turn it on" if a.get("action") == "turn_on" else f"turn {a['flag']} off"
-        text = f"if checkout completion drops below {a['below_percent']:g}% in {a['environment']}, {act}" + (
-            f" for {a['duration']}" if a.get("duration") else "")
-        names = [f["name"] for f in await fs.flags(token, fs.prod())]
-        return await _canonical(me, token, perms, "guard", text,
-                                lambda t: guard_agent.handle(me, token, perms, t, names, orchestrator.propose_guard))
     if name == "rollout":
         steps = [x for x in a.get("audiences", []) if x.lower() not in ("everyone", "all", "all users")]
         lead = f"set {a['flag']} to {a['value']}" if a.get("value") else f"roll out {a['flag']}"
@@ -390,14 +390,14 @@ async def run_tool(me: str, token: str, perms: dict, name: str, a: dict) -> dict
         return await _canonical(me, token, perms, "workflow", text, lambda t: workflow_agent.handle(me, token, perms, t))
     if name == "check_safety":
         names = [f["name"] for f in await fs.flags(token, fs.prod())]
-        return {"answer": await __import__("assistant.answers", fromlist=["x"]).safety(
+        return {"answer": await flag_facts.safety(
             me, token, f"is {a['flag']} safe to roll out in {a.get('environment') or 'Production'}?", names)}
     if name == "find_stale_flags":
         before = _last_id(me)
         async with gateway.acting_as("cleanup"):
             with scheduler.output_to("self"):
                 await scheduler.run_one({"id": 0, "owner": me, "task": "stale_flags", "params": {}, "executor": me},
-                                        lambda _o: {"token": token, "perms": perms}, brain.propose)
+                                        lambda _o: {"token": token, "perms": perms}, cards.propose)
         return {"posted": _posted(me, before)}
     if name == "team":
         from .connectors import directory
@@ -429,7 +429,7 @@ async def run_tool(me: str, token: str, perms: dict, name: str, a: dict) -> dict
         fn = {"schedules": lambda t: scheduler_agent.handle(me, token, perms, t, via_assistant=True),
               "watches": lambda t: watcher_agent.handle(me, token, perms, t),
               "rollouts": lambda t: workflow_agent.handle(me, token, perms, t),
-              "requests": lambda t: orchestrator.insights(me, token, perms, t)}[a["kind"]]
+              "requests": lambda t: _list_requests(me)}[a["kind"]]
         return await _canonical(me, token, perms, TITLES["manage"], text, fn)
     if name == "directory":
         from .connectors import directory
@@ -588,7 +588,6 @@ EXPERIMENT_WATCH = ("Flagsmith shows a likely winner (95% or more chance to be b
 
 async def _watch_changes(me: str, token: str, a: dict) -> dict:
     """An event watch: checked against Flagsmith and the person's own words, then saved. No model runs when it fires."""
-    from .watch import engine
     words = USER_TEXT.get()
     spec = {"kinds": [k for k in a.get("kinds") or [] if k in _events.KINDS],
             "actions": [x for x in a.get("actions") or [] if x in _events.ACTIONS] or None}
@@ -623,12 +622,12 @@ async def create_event_watch(me: str, token: str, spec: dict, words: str, exp: f
     from .watch import engine
     label = engine.describe_spec(spec)
     wid = engine.create(me, fs.PID, spec, label, words, exp)
-    LAST_WATCH[me] = (f"e{wid}", label, spec.get("feature"))
+    LAST_WATCH[me] = (str(wid), label, spec.get("feature"))
     await engine.prime(me, token, spec)
     with engine.conn() as c:
         live = c.execute("SELECT COUNT(*) FROM fs_events").fetchone()[0] > 0
-    msg = (f"🔔 Watching #e{wid} {until}: {label}. Flagsmith tells me the moment it happens; I'll say what changed and who did it. "
-           f"Say “stop watching #e{wid}” to end it." + ("" if live else
+    msg = (f"🔔 Watching #{wid} {until}: {label}. Flagsmith tells me the moment it happens; I'll say what changed and who did it. "
+           f"Say “stop watching #{wid}” to end it." + ("" if live else
            "\n⚠ Flagsmith isn't sending me its change feed yet: an organisation admin needs to connect it once "
            "(python scripts/connect_audit_webhook.py)."))
     store.add_message(me, "self", "assistant", msg)
@@ -747,10 +746,8 @@ async def quick_watch(me: str, token: str, text: str, perms: dict | None = None)
                                     "awaiting": "duration", "ts": time.time()}
             followups._say(me, f"For how long should I watch {label}?", ["for a week", "for a month", "until I say stop"])
             return True
-        store.add_message(me, "self", "assistant", await watcher_agent.create_read(me, token, call, label, "", exp, until, text))
-        with watcher_agent.conn() as c:
-            LAST_WATCH[me] = (str(c.execute("SELECT MAX(id) FROM watchers WHERE owner=?", (me,)).fetchone()[0]), label,
-                              call["args"].get("flag") or None)
+        store.add_message(me, "self", "assistant", await polled.create_read(me, token, call, label, "", exp, until, text))
+        LAST_WATCH[me] = (str(engine.last_id(me)), label, call["args"].get("flag") or None)
         return True
     if await _ask_which(me, token, spec, text):
         return True
@@ -840,21 +837,25 @@ async def handle(me: str, token: str, perms: dict, text: str) -> None:
         return
     if await quick_watch(me, token, text, perms):
         return
-    m = re.search(r"\b(?:stop|cancel|end)\s+watch\w*\s*#?e(\d+)", text, re.I)
+    m = re.search(r"\b(?:stop|cancel|end)\s+watch\w*\s*#?(e?\d+)\b", text, re.I)
     if m:
-        from .watch import engine
-        store.add_message(me, "self", "assistant", f"Stopped watch #e{m.group(1)}." if engine.stop(me, int(m.group(1))) else "No such watch.")
+        from . import preapproved
+        n = engine.parse_id(m.group(1))
+        ok = engine.stop(me, n)
+        if ok:
+            preapproved.revoke_for_watch(me, str(n))
+        store.add_message(me, "self", "assistant", f"Stopped watch #{n}." if ok else "No such watch.")
         return
     progress.set(me, progress.label("snapshot"))
     snap = await snapshot(me, token, perms)
     # the conversation as plain user/assistant turns (cards are summarised in the snapshot, so the model can't parrot them)
-    history = [m for m in brain.history(me, CONTEXT["model_history_messages"]) if not m["content"].startswith("[card #")][:-1]
+    history = [m for m in cards.history(me, CONTEXT["model_history_messages"]) if not m["content"].startswith("[card #")][:-1]
     # order for speed: the unchanging part first (rules; the tools are sent alongside), then the conversation so far,
     # then the live snapshot and the new message. The model reuses everything up to the first change from last turn.
     msgs = ([{"role": "system", "content": RULES}] + history +
             [{"role": "system", "content": "Live state right now:\n" + snap + ("\n" + VERB_NOTE[MODE.get()] if MODE.get() in VERB_NOTE else "")},
              {"role": "user", "content": text}])
-    noted, posted_any, cards, loaded, used_reads, used_tools, nudged = set(), False, [], set(), [], [], False
+    noted, posted_any, made, loaded, used_reads, used_tools, nudged = set(), False, [], set(), [], [], False
     tools = tools_now()
     for step in range(int(AGENT["max_steps"])):
         progress.set(me, progress.label("thinking"))
@@ -876,28 +877,28 @@ async def handle(me: str, token: str, perms: dict, text: str) -> None:
         if not calls:
             reply = _clean(r["content"])
 
-            if reply and not cards and re.search(r"\b(prepared|created|made|sent)\b.{0,40}\bcard\b|\bcard\b.{0,30}\b(prepared|sent|waiting)", reply, re.I):
+            if reply and not made and re.search(r"\b(prepared|created|made|sent)\b.{0,40}\bcard\b|\bcard\b.{0,30}\b(prepared|sent|waiting)", reply, re.I):
                 # it talks about a card it didn't make this turn: point at the real one, or say nothing was made
                 mine, _inbox = store.cards_for(me)
                 open_ = [c for c in mine if c["status"] in ("proposed", "sent") and c["spec"].get("flag") and c["spec"]["flag"] in text]
                 reply = (f"That's already waiting as card #{open_[0]['id']}: {open_[0]['summary']} ({open_[0]['status']}). "
                          "Apply or send that one, or cancel it if you want a new one." if open_ else
                          "I didn't make a card for that. Could you say it again with the flag and environment?")
-            pending = [c for c in cards if (store.card(c) or {}).get("status") != "executed"]
+            pending = [c for c in made if (store.card(c) or {}).get("status") != "executed"]
             if reply and pending and CLAIM.search(reply):
                 # the model said something happened that hasn't: replace it with what the cards really are
-                facts = _card_facts(cards)
+                facts = _card_facts(made)
                 other = [ln for ln in re.split(r"(?<=[.!?])\s+", reply) if not CLAIM.search(ln)]
                 reply = facts + ("\n" + " ".join(other) if other else "")
             if reply:
                 store.add_message(me, "self", "assistant", _point_to_do(text, reply))
-                if used_reads and not cards and MODE.get() in ("ask", ""):
+                if used_reads and not made and MODE.get() in ("ask", ""):
                     seen = {}
                     for rd in used_reads:
                         seen.setdefault(json.dumps(rd, sort_keys=True), rd)
                     followups.offer_summary(me, text[:60], list(seen.values())[:4], text)
-            elif cards:
-                store.add_message(me, "self", "assistant", _card_facts(cards))
+            elif made:
+                store.add_message(me, "self", "assistant", _card_facts(made))
             elif step > 0 and not posted_any:      # it used tools but didn't say anything: answer from their results
                 found = [m["content"] for m in msgs if m.get("role") == "tool"][-3:]
                 out = await llm.json("Answer the person's message in 1-4 short plain sentences using only these Flagsmith "
@@ -913,7 +914,7 @@ async def handle(me: str, token: str, perms: dict, text: str) -> None:
             title = TITLES.get(c["name"])
             if title and title not in noted:
                 noted.add(title)
-                orchestrator.note(me, title)
+                note(me, title)
         progress.set(me, " · ".join(dict.fromkeys(progress.label(c["name"], c["arguments"]) for c in calls)))
         reads = [c for c in calls if c["name"] in READS]
         writes = [c for c in calls if c["name"] not in READS]
@@ -935,7 +936,7 @@ async def handle(me: str, token: str, perms: dict, text: str) -> None:
             if o.get("posted") or o.get("card") or o.get("asked"):
                 posted_any = True                  # the tool already said something to the person
             if o.get("card"):
-                cards.append(int(o["card"]))
+                made.append(int(o["card"]))
             if o.get("error"):
                 step_errors = True
             if not o.get("error"):
@@ -950,8 +951,8 @@ async def handle(me: str, token: str, perms: dict, text: str) -> None:
         # for one thing, show that instead of asking the model to rephrase it (saves a whole model call)
         single = not re.search(r"\b(and|then|also|plus|after that)\b|,", text, re.I)
         if single and not step_errors and calls and all(c["name"] in SELF_DESCRIBING for c in calls):
-            if cards and not any(c["name"] in ("find_stale_flags",) for c in calls):
-                store.add_message(me, "self", "assistant", _card_facts(cards))
+            if made and not any(c["name"] in ("find_stale_flags",) for c in calls):
+                store.add_message(me, "self", "assistant", _card_facts(made))
             elif not posted_any:
                 done = [json.loads(m["content"]) for m in msgs if m.get("role") == "tool"][-len(calls):]
                 store.add_message(me, "self", "assistant", "; ".join(str(d.get("saved") or d.get("reassigned") or d.get("sent_to") or "Done")

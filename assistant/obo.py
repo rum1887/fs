@@ -4,14 +4,14 @@ Flagsmith can't issue scoped tokens, so the app is the token broker. Agents neve
 directly: every call must run under a DELEGATION GRANT, a signed, short-lived, revocable statement of
 
     sub    whose Flagsmith identity is used (their token, so Flagsmith enforces their permissions)
-    act    which agent acts (agent, change, scheduler, workflow, guard, watcher, ...)
+    act    which agent acts (agent, change, scheduler, workflow, watcher, ...)
     for    on behalf of whom, when someone lends their access (an approver acting for a requester)
     scope  what it may do: read · write:<Environment> · project:write|create|delete · tool:<mcp tool>
     card   the approved card it belongs to (writes need one)
     exp    when it stops working
 
 Grants are issued only at entry points that a person caused: a chat turn (read-only), applying or approving a card
-(write, for that card, two minutes), and approved schedules / rollouts / guardrails (write, for their card).
+(write, for that card, two minutes), and approved schedules / rollouts / pre-approved actions (write, for their card).
 Every call is checked against the current grant and logged with it.
 """
 from __future__ import annotations

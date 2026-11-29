@@ -70,10 +70,6 @@ r = flag.post("/api/login", json={"email": "nobody@shipyard.test", "password": "
 check(r.status_code in (401, 403), "unknown accounts can't sign in")
 
 st = flag.get("/api/state?chat=self").json()
-check(any(c["peer"] == "self" and c["pinned"] for c in st["chats"]), "own assistant chat is pinned by default")
-peers = {c["peer"] for c in st["chats"]} - {"self"}
-check({"commit", "merge", "debug", "smith", "patch", "hotfix", "revert"} <= peers and not any(c["peer"] == "scheduler" for c in st["chats"]),
-      f"chat list: my agent + every other member of the Flagsmith organisation ({len(peers)}, discovered live)")
 
 ask = "Turn on dark_mode in Production for beta testers" if "--rules" in sys.argv else \
       "hey, could you switch dark mode on in prod, but only for our beta testers? they asked for it"
@@ -98,11 +94,9 @@ check(flag.post(f"/api/cards/{card['id']}/apply").status_code == 400, "applying 
 flag.post(f"/api/cards/{card['id']}/send", json={"approver": top["key"], "reason": "beta testers asked for dark mode"})
 
 sre = session(top["key"])
-inbox = sre.get(f"/api/state?chat=flag").json()
-rc = next((c for c in inbox["cards"].values() if c["id"] == card["id"]), None)
-check(rc and rc["can_decide"], f"{top['name']} sees the request in the chat with Flag's assistant, with Approve/Decline")
-peer_msg = next((m for m in inbox["messages"] if m["role"] == "peer" and m["card"] == card["id"]), None)
-check(peer_msg and "Flag would like" in peer_msg["content"], "Flag's assistant wrote to them: " + (peer_msg["content"][:90] if peer_msg else ""))
+waiting = sre.get("/api/approvals").json()["approvals"]
+rc = next((c for c in waiting if c["id"] == card["id"]), None)
+check(rc and rc["from"].startswith("Flag") and rc["why_you"], f"{top['name']} has it in their approvals, with why they were picked")
 check(harbor("beta")["dark_mode"] is False, "nothing changed in Production before approval")
 
 r = sre.post(f"/api/cards/{card['id']}/decide", json={"approve": True, "note": "fine for beta"})
@@ -111,8 +105,6 @@ check(wait(lambda: harbor("beta")["dark_mode"], 15), "Harbor Production: beta te
 check(harbor("standard")["dark_mode"] is False, "Harbor Production: other customers don't")
 self_msgs = flag.get("/api/state?chat=self").json()["messages"]
 check(any("approved it" in m["content"] for m in self_msgs), "Flag's own assistant told him it's live")
-peer_side = flag.get(f"/api/state?chat={top['key']}").json()["messages"]
-check(any(m["role"] == "peer" and "approved" in m["content"] for m in peer_side), f"Flag's chat with {top['name'].split()[0]}'s assistant shows the approval")
 check(flag.post(f"/api/cards/{card['id']}/decide", json={"approve": True}).status_code == 400, "Flag can't approve his own request")
 
 subprocess.run([sys.executable, str(ROOT / "scripts/fs_as.py"), "smith", "clear-overrides", "dark_mode", "Production"], capture_output=True)

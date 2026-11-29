@@ -419,7 +419,7 @@ def _alert_history(c, n: int) -> None:
             print(f"    • {ev}")
         for ln in (b.get("what") or [])[:6]:
             print(f"    {ln}")
-        tags = ", ".join(f"#e{w}" for w in b.get("watches") or [b.get("watch")])
+        tags = ", ".join(f"#{w}" for w in b.get("watches") or [b.get("watch")] if w)
         link = (b.get("links") or {}).get("flagsmith")
         print(f"    {DIM}watch {tags}" + (f" · {link}" if link else "") + f"{END}")
     feed = (data.get("feed") or {}).get("last_event_seconds_ago")
@@ -670,8 +670,8 @@ def cmd_stop(args) -> None:
     if i.lower().startswith("s"):
         r = c.post(f"/api/schedules/{int(i[1:])}/delete")
     else:
-        r = c.post(f"/api/watches/{i}/stop")          # 3 = a flag/read watch, e3 = an event watch
-    print(f"{GREEN}Stopped {args.id}{END}" if r.status_code == 200 else f"{RED}{r.json().get('detail', 'not found')}{END}")
+        r = c.post(f"/api/watches/{i}/stop")          # 3 (or the older e3)
+    print(f"{GREEN}Stopped {args.id if i.lower().startswith('s') else '#' + i.lstrip('eE')}{END}" if r.status_code == 200 else f"{RED}{r.json().get('detail', 'not found')}{END}")
 
 
 def cmd_chat(args) -> None:

@@ -260,7 +260,7 @@ async def handle(owner: str, token: str, perms: dict, text: str, via_assistant: 
         if not s or s["owner"] != owner:
             say(owner, "No such schedule.")
         else:
-            from .brain import propose
+            from .cards import propose
             await scheduler.run_one(s, lambda _o: {"token": token, "perms": perms}, propose)
         return
 
@@ -398,7 +398,7 @@ async def proceed(owner: str, token: str, perms: dict, text: str, intent: dict, 
         return
     if not when:
         if intent["task"] in READ_TASKS:
-            from .brain import propose
+            from .cards import propose
             await scheduler.run_one({"id": 0, "owner": owner, "task": intent["task"], "params": intent, "executor": owner},
                                     lambda _o: {"token": token, "perms": perms}, propose)
             return

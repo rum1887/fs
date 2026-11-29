@@ -78,16 +78,16 @@ CASES = [
      "expect": {"no_watch": True, "asks": True}},
     {"id": "watch-requests", "cat": "watch", "user": "smith",
      "turns": ["notify me today when someone asks me to approve something"],
-     "expect": {"watch": {"kind": "requests"}}},
+     "expect": {"no_watch": True, "reply_any": ["approvals", "always reach"]}},
 
     # ---------------- housekeeping ----------------
     {"id": "stale-cleanup", "cat": "cleanup", "user": "flag", "turns": ["clean up stale flags"],
      "expect": {"cards_for": ["holiday_banner_2025", "legacy_search_v1"], "no_cards_for": ["free_shipping_banner", "new_checkout"]}},
 
     # ---------------- guardrails and rollouts ----------------
-    {"id": "guard", "cat": "guard", "user": "flag",
-     "turns": ["if checkout completion drops below 60% in dev, turn new_checkout off"],
-     "expect": {"guard": {"flag": "new_checkout", "env": "Development"}}},
+    {"id": "guardrail", "cat": "guardrail", "user": "flag",
+     "turns": ["watch new_checkout in dev; if it goes unhealthy, turn it off, pre-approved until tonight"],
+     "expect": {"preapproval": {"flag": "new_checkout", "action": "turn_off"}}},
     {"id": "rollout", "cat": "rollout", "user": "flag",
      "turns": ["roll out dark_mode in dev to staff, then beta testers, then everyone, 1 hour apart"],
      "expect": {"workflow": {"flag": "dark_mode", "env": "Development", "segments": ["staff", "beta testers", None]}}},

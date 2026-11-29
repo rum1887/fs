@@ -264,6 +264,103 @@ async function decide(c) {
   }
 }
 
+// ---------------- @fs in VS Code's chat (Copilot Chat): "@fs watch …", "@fs /do …" ----------------
+
+const CHAT_VERBS = ["watch", "ask", "do", "schedule"];
+
+async function chatHandler(request, context, stream, token) {
+  const cmd = request.command || "";
+  if (cmd === "watches") return chatWatches(stream);
+  if (cmd === "approvals") return chatApprovals(stream);
+  let text = request.prompt.trim();
+  let mode = CHAT_VERBS.includes(cmd) ? cmd : "";
+  if (!mode) {                                   // "@fs watch new_checkout in prod": the first word can be the verb
+    const m = text.match(/^(watch|ask|do|schedule)\b[:\s]*/i);
+    if (m && m[1].toLowerCase() !== "watch") { mode = m[1].toLowerCase(); text = text.slice(m[0].length); }
+    else if (m) mode = "watch";                  // keep "watch" in the text: it reads naturally to the agent
+  }
+  if (!text) {
+    stream.markdown("Tell me what to watch, ask or do in Flagsmith, e.g. `@fs watch tell me when an experiment has a winner`.");
+    return {};
+  }
+  stream.progress("Asking your fs agent…");
+  let s;
+  try {
+    s = await say(text, mode);
+  } catch (e) {
+    stream.markdown(`fs couldn't answer: ${e.message}`);
+    return {};
+  }
+  if (token.isCancellationRequested) return {};
+  const options = [];
+  for (const m of s.messages) {
+    if (m.role !== "assistant" || !m.content) continue;
+    const [body, opts] = m.content.split("\n⟨options:");
+    stream.markdown(body + "\n\n");
+    if (opts) options.push(...opts.replace("⟩", "").split("|"));
+  }
+  for (const m of s.messages) {
+    const c = m.card && s.cards[String(m.card)];
+    if (!c || c.status !== "proposed") continue;
+    const lines = (c.steps || c.lines || []).slice(0, 6);
+    stream.markdown(`**Card #${c.id}**: ${c.summary}` + (lines.length ? "\n" + lines.map((l) => `- ${l}`).join("\n") : "") + "\n\n");
+    if (c.can_apply) stream.button({ command: "fs.cardAction", title: "Apply", arguments: [c.id, "apply"] });
+    if (c.can_send && c.candidates && c.candidates.length) {
+      const who = c.candidates[0];
+      stream.markdown(`You can't make this change yourself. Suggested approver: ${who.name} (${(who.why || []).slice(0, 2).join(", ")}).\n\n`);
+      stream.button({ command: "fs.cardAction", title: `Send to ${who.name.split(" ")[0]}`, arguments: [c.id, "send", who.key] });
+    }
+    stream.button({ command: "fs.cardAction", title: "Cancel", arguments: [c.id, "cancel"] });
+  }
+  stream.markdown(`\n*Same in a terminal:* \`${terminal(mode, text)}\``);
+  watchesTree.fire();
+  return { metadata: { options, mode } };
+}
+
+async function chatWatches(stream) {
+  if (!auth && !(await connect())) return stream.markdown("fs isn't reachable. In a terminal: `fs daemon status`, or `fs login`.");
+  const d = await api("/api/watches");
+  if (!d.watches.length) return stream.markdown("Nothing is being watched. Try `@fs watch tell me if anyone changes a flag in Production today`.");
+  stream.markdown(d.watches.map((w) => `- **#${w.id}** ${w.describe}` + (w.until ? ` · ends ${w.until}` :" · until you stop it")).join("\n")
+    + "\n\nStop one: `@fs stop watching #N`, or in a terminal `fs stop N`.");
+}
+
+async function chatApprovals(stream) {
+  if (!auth && !(await connect())) return stream.markdown("fs isn't reachable. In a terminal: `fs daemon status`, or `fs login`.");
+  const d = await api("/api/approvals");
+  if (!d.approvals.length) return stream.markdown("Nothing is waiting for your approval.");
+  for (const r of d.approvals) {
+    stream.markdown(`**#${r.id}** from ${r.from}: ${r.summary}` + (r.reason ? ` (reason: ${r.reason})` : "")
+      + (r.permanent ? "\n\n⚠️ Permanent delete: approve it in a terminal with `fs approve " + r.id + "`, which asks you to type the flag's name." : "") + "\n\n");
+    if (!r.permanent) stream.button({ command: "fs.cardAction", title: `Approve #${r.id}`, arguments: [r.id, "approve"] });
+    stream.button({ command: "fs.cardAction", title: `Decline #${r.id}`, arguments: [r.id, "decline"] });
+  }
+}
+
+async function cardAction(id, action, approver) {
+  const post = (p, body) => api(`/api/cards/${id}/${p}`, { method: "POST", body: JSON.stringify(body || {}) });
+  if (action === "apply") await post("apply");
+  else if (action === "cancel") await post("cancel");
+  else if (action === "send") await post("send", { approver, reason: "" });
+  else if (action === "approve" || action === "decline") await post("decide", { approve: action === "approve", note: "" });
+  const done = { apply: "applied", cancel: "cancelled (nothing changed)", send: "sent for approval", approve: "approved", decline: "declined" }[action];
+  vscode.window.showInformationMessage(`fs: card #${id} ${done}. The outcome arrives as an fs alert.`);
+  watchesTree.fire();
+}
+
+function registerChat(context) {
+  if (!vscode.chat || !vscode.chat.createChatParticipant) return;     // VS Code without the chat API
+  const p = vscode.chat.createChatParticipant("fs.agent", chatHandler);
+  p.iconPath = vscode.Uri.joinPath(context.extensionUri, "media", "bell.svg");
+  p.followupProvider = {
+    provideFollowups(result) {                   // the agent asked something ("for how long?"): one click answers it
+      const md = (result && result.metadata) || {};
+      return (md.options || []).map((o) => ({ prompt: o, label: o, command: md.mode || undefined }));
+    },
+  };
+  context.subscriptions.push(p);
+}
+
 function flagUnderCursor() {
   const ed = vscode.window.activeTextEditor;
   if (!ed) return "";
@@ -401,7 +498,7 @@ async function loadAlerts() {
   return recent.slice(0, 30).map((a) => {
     const t = new vscode.TreeItem(a.title);
     t.description = new Date(a.created * 1000).toLocaleString();
-    t.tooltip = [diffOf(a), `watch ${(a.body.watches || []).map((w) => "#e" + w).join(", ")}`, "In a terminal: fs alerts --history"]
+    t.tooltip = [diffOf(a), `watch ${(a.body.watches || []).map((w) => "#" + w).join(", ")}`, "In a terminal: fs alerts --history"]
       .filter(Boolean).join("\n");
     t.iconPath = new vscode.ThemeIcon(a.severity === "critical" ? "error" : a.severity === "warn" ? "warning" : "bell");
     t.command = { command: "vscode.open", title: "Open", arguments: [vscode.Uri.parse(link(a))] };
@@ -472,6 +569,8 @@ function activate(context) {
     watchesTree.fire();
   });
   reg("fs.refresh", async () => { auth = null; await poll(); watchesTree.fire(); alertsTree.fire(); });
+  reg("fs.cardAction", (id, action, approver) => cardAction(id, action, approver));
+  registerChat(context);
 
   poll(true).then(() => { watchesTree.fire(); alertsTree.fire(); });
   const every = Math.max(2, vscode.workspace.getConfiguration("fs").get("pollSeconds") || 5) * 1000;

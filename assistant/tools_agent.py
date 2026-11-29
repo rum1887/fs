@@ -1,58 +1,19 @@
-"""The Flagsmith tools agent: any of the Flagsmith MCP server's tools, chosen from plain words.
-
-    request ─► 1. pick one tool from all of them (short list, strict JSON enum)          ~1-2 s
-            ─► 2. fill its arguments from its own schema + real IDs for this project      ~1-3 s
-            ─► read tool   : run it now with your token, answer in plain words
-               write/delete: a card with the exact tool + arguments; nothing runs until you press Apply
-Flagsmith checks your permissions on every call (your own token), so that is the only limit.
+"""Helpers for running any of the Flagsmith MCP server's tools from a card: fill and clean a tool's arguments from its
+own schema, make the card, run it once approved (with the approver's own token, so Flagsmith checks their permissions),
+and explain a refusal in plain words. The agent picks the tool (`search_flagsmith_tools` in agent.py).
 """
 from __future__ import annotations
 
 import json
 import re
 
-import httpx
-
-from . import flagsmith as fs, llm, store, team
+from . import flagsmith as fs, store, team
 
 say = lambda me, t: store.add_message(me, "self", "assistant", t)
 
 
 def _short(desc: str) -> str:
     return re.split(r"(?<=[.!?])\s", desc.replace("\n", " "), maxsplit=1)[0][:110]
-
-
-async def _ollama(system: str, user: str, schema: dict | str, temp: float = 0) -> dict | None:
-    """(name kept for history) one JSON answer from whichever model is configured"""
-    return await llm.json(system, user, schema, temperature=temp)
-
-
-async def context(token: str) -> str:
-    """Real IDs the arguments can refer to."""
-    lines = [f"project_pk / project id: {fs.PID}"]
-    try:
-        orgs = await fs.mcp_call(token, "list_organizations", {})
-        orgs = orgs.get("results", orgs) if isinstance(orgs, dict) else orgs
-        lines.append("organisations: " + ", ".join(f"{o['name']} (id {o['id']})" for o in orgs[:5]))
-    except Exception:
-        pass
-    lines.append("environments: " + ", ".join(f"{n} (id {e['id']}, api key {e['key']})" for n, e in fs.ENVS.items()))
-    try:
-        lines.append("flags/features: " + ", ".join(f"{f['name']} (id {f['id']})" for f in await fs.flags(token, fs.prod())))
-        lines.append("segments: " + ", ".join(f"{s['name']} (id {s['id']})" for s in await fs.segments(token)))
-    except Exception:
-        pass
-    return "\n".join(lines)
-
-
-# Segments: Flagsmith wants nested rules (ALL -> ANY -> conditions). A small model fills this flat form instead.
-SEGMENT_FORM = {"type": "object", "required": ["name", "conditions"], "properties": {
-    "name": {"type": "string"},
-    "conditions": {"type": "array", "items": {"type": "object", "required": ["property", "operator", "value"], "properties": {
-        "property": {"type": "string", "description": "trait name, e.g. country, plan, role; or $.identity.key for a % split"},
-        "operator": {"type": "string", "enum": ["EQUAL", "NOT_EQUAL", "CONTAINS", "NOT_CONTAINS", "GREATER_THAN", "LESS_THAN",
-                                               "IN", "REGEX", "PERCENTAGE_SPLIT", "IS_SET", "IS_NOT_SET"]},
-        "value": {"type": "string"}}}}}}
 
 
 def segment_args(form: dict) -> dict:
@@ -93,59 +54,6 @@ def clean_args(args: dict, schema: dict, text: str = "", read: bool = False, ctx
 
 def pretty(result, limit: int = 3500) -> str:
     return json.dumps(result, default=str)[:limit]
-
-
-async def handle(me: str, token: str, perms: dict, text: str) -> None:
-    cat = await fs.catalog(token)
-    by_name = {t["name"]: t for t in cat}
-    # 1. which tool
-    menu = "\n".join(f"{t['name']} [{t['kind']}]: {_short(t['description'])}" for t in cat)
-    pick = await _ollama(
-        "Pick the ONE Flagsmith MCP tool that does what the person asks. 'none' if no tool fits. Tools:\n" + menu,
-        text, {"type": "object", "required": ["tool"], "properties": {"tool": {"type": "string", "enum": list(by_name) + ["none"]}}})
-    tool = by_name.get((pick or {}).get("tool", "none"))
-    if not tool:
-        say(me, "I couldn't match that to anything Flagsmith can do. Could you say it another way? "
-                "For example “list the segments”, “create a segment for users in Germany” or “show experiments”.")
-        return
-    # 2. its arguments
-    ctx = await context(token)
-    schema = tool["schema"] if isinstance(tool["schema"], dict) else {"type": "object"}
-    if tool["name"] == "create_project_segment":
-        form = await _ollama("Describe the segment the person wants: a short lowercase name and its conditions on user traits "
-                             "(e.g. country EQUAL Germany, plan EQUAL beta; '10% of users' is PERCENTAGE_SPLIT with value 10).",
-                             text, SEGMENT_FORM)
-        args = segment_args(form) if form and form.get("conditions") else None
-    else:
-        sys_ = (f"Fill in the arguments for the Flagsmith tool {tool['name']}: {tool['description'][:600]}\n"
-                f"Real values you can use:\n{ctx}\n"
-                f"Required arguments: {', '.join(schema.get('required', [])) or 'none'}. Include those, plus optional ones ONLY if the "
-                "request clearly asks for them (a name, a filter it mentions). Leave every other optional argument out. "
-                "Never make up ids or values. Answer with the JSON arguments.")
-        args = await _ollama(sys_, text, schema) or await _ollama(sys_ + "\nJSON schema: " + json.dumps(schema)[:4000], text, "json")
-    if args is None:
-        say(me, f"I found the right tool ({tool['name']}) but couldn't work out its details. Could you be more specific?")
-        return
-    args = clean_args(args, schema, text, read=tool["kind"] == "read", ctx=ctx)
-    missing = [r for r in schema.get("required", []) if r not in args]
-    if missing:
-        say(me, f"To use {tool['name']} I still need: {', '.join(missing)}. What should {'they' if len(missing) > 1 else 'it'} be?")
-        return
-    # 3a. reads run now
-    if tool["kind"] == "read":
-        try:
-            res = await fs.mcp_call(token, tool["name"], args)
-        except fs.FlagsmithError as e:
-            say(me, refused(tool["name"], e))
-            return
-        ans = await _ollama("Answer the person's question from this Flagsmith data in plain words: short bullet points, "
-                            "names not ids where possible, no JSON. Answer with JSON {reply}.",
-                            f"Question: {text}\nData from {tool['name']}: {pretty(res)}",
-                            {"type": "object", "required": ["reply"], "properties": {"reply": {"type": "string"}}})
-        say(me, ((ans or {}).get("reply") or pretty(res, 1200)) + f"\n(from {tool['name']})")
-        return
-    # 3b. writes and deletes: a card; nothing runs until a person presses Apply
-    tool_card(me, tool, args, text)
 
 
 def tool_card(me: str, tool: dict, args: dict, text: str, title: str | None = None, lines: list[str] | None = None) -> int:

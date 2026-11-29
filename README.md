@@ -14,7 +14,7 @@ fs watch "when legacy_search_v1 has no reads for 3 days, archive it, pre-approve
 ```
 14:41  🔔 dark_mode updated in Production by Smith Rollbackson
          enabled: false → true
-         (watch #e2: flags (on/off, values, overrides, splits): updated)
+         (watch #2: flags (on/off, values, overrides, splits): updated)
 02:13  🔔 Done automatically: new_checkout: turn off for everyone in Production
          pre-approved by Smith Rollbackson, valid until Fri 27 Nov 23:59
 ```
@@ -38,7 +38,7 @@ notifications yet). Details, Flagsmith Cloud and tunnels, and models: **[docs/IN
 fs login                      # once, with your Flagsmith account; the sign-in lasts two weeks and survives restarts
 fs daemon install             # always on: starts at login, restarts if it stops (launchd / systemd --user)
 fs watch "…"                  # what to watch, in plain words; it asks if something's missing (which one? how long?)
-fs watches · fs stop e3       # what's being watched · stop one
+fs watches · fs stop 3        # what's being watched · stop one
 fs alerts --history           # what fired: when, who, the diff, which watch
 fs doctor                     # is everything running?
 ```
@@ -161,6 +161,8 @@ fs revoke 31                                                # disarm a pre-appro
 ## In your editor
 
 The VS Code extension ([`vscode/`](vscode/)) is a client of the same agent:
+- **@fs in VS Code's chat** (Copilot Chat): type “@fs watch new_checkout in Production today”, `/ask`, `/do`,
+  `/watches` or `/approvals`; questions come back as one-click answers and cards as Apply / Send / Cancel buttons
 - alerts as toasts, a bell in the status bar, and a **Flagsmith (fs)** sidebar with your watches and recent alerts
 - **Approve / Decline** for requests waiting on you
 - right-click a flag name → **Watch this flag** or **Clean up this flag**: it finds every use in the workspace, writes a

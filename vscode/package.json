@@ -1,12 +1,12 @@
 {
   "name": "fs-flagsmith",
   "displayName": "fs: Flagsmith watcher",
-  "description": "Your personal Flagsmith agent in VS Code: alerts when anything you watch changes (who, what, a diff), plus watch, ask and do. Every action shows the same command for your terminal.",
-  "version": "0.3.0",
+  "description": "Your personal Flagsmith agent in VS Code: alerts when anything you watch changes (who, what, a diff), plus watch, ask and do, from the command palette or as @fs in the chat. Every action shows the same command for your terminal.",
+  "version": "0.4.0",
   "publisher": "fs-agent",
   "license": "Apache-2.0",
   "engines": {
-    "vscode": "^1.80.0"
+    "vscode": "^1.90.0"
   },
   "categories": [
     "Other"
@@ -15,7 +15,8 @@
     "flagsmith",
     "feature flags",
     "alerts",
-    "watch"
+    "watch",
+    "chat-participant"
   ],
   "main": "./extension.js",
   "activationEvents": [
@@ -38,15 +39,15 @@
       },
       {
         "command": "fs.watch",
-        "title": "fs: Watch\u2026"
+        "title": "fs: Watch…"
       },
       {
         "command": "fs.ask",
-        "title": "fs: Ask\u2026"
+        "title": "fs: Ask…"
       },
       {
         "command": "fs.do",
-        "title": "fs: Do\u2026"
+        "title": "fs: Do…"
       },
       {
         "command": "fs.stopWatch",
@@ -69,6 +70,10 @@
       {
         "command": "fs.approvals",
         "title": "fs: Approvals waiting for me"
+      },
+      {
+        "command": "fs.cardAction",
+        "title": "fs: Card action"
       }
     ],
     "menus": {
@@ -94,6 +99,12 @@
           "command": "fs.stopWatch",
           "when": "view == fsWatches && viewItem == watch",
           "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "fs.cardAction",
+          "when": "false"
         }
       ]
     },
@@ -143,6 +154,41 @@
           "description": "Which alerts pop up as notifications in VS Code."
         }
       }
-    }
+    },
+    "chatParticipants": [
+      {
+        "id": "fs.agent",
+        "name": "fs",
+        "fullName": "fs (Flagsmith)",
+        "isSticky": true,
+        "description": "Watch, ask or do anything in Flagsmith: “watch new_checkout in prod today”",
+        "commands": [
+          {
+            "name": "watch",
+            "description": "Watch anything in Flagsmith, in plain words"
+          },
+          {
+            "name": "ask",
+            "description": "Ask a question (read-only)"
+          },
+          {
+            "name": "do",
+            "description": "Make a change (you approve a card first)"
+          },
+          {
+            "name": "schedule",
+            "description": "Do something later or on repeat"
+          },
+          {
+            "name": "watches",
+            "description": "What you're watching"
+          },
+          {
+            "name": "approvals",
+            "description": "Requests waiting for your approval"
+          }
+        ]
+      }
+    ]
   }
 }

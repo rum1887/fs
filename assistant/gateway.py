@@ -17,7 +17,7 @@ READ = ["list_project_features", "list_project_segments", "list_feature_segments
         "get_feature_lifecycle_counts", "get_feature_evaluation_data", "get_feature_code_references", "list_project_environments"]
 
 AGENTS = {
-    "orchestrator": {"title": "Orchestrator", "job": "Understands what you want, routes it to the right agent, keeps memory, asks when unclear.",
+    "orchestrator": {"title": "Agent", "job": "Understands the request and picks the tools for the verb (ask, do, watch, schedule).",
                      "tools": ["list_project_features", "list_project_segments"]},
     "change": {"title": "Change agent", "job": "Prepares flag changes as cards (on/off, values, segment overrides).",
                "tools": READ + ["update_feature_state", "create_segment_override", "delete_feature_segment", "create_feature"]},
@@ -31,13 +31,9 @@ AGENTS = {
                 "tools": READ},
     "workflow": {"title": "Workflow agent", "job": "Runs multi-step rollouts on their own after one approval, with a health check before each step.",
                  "tools": READ + ["update_feature_state", "create_segment_override", "delete_feature_segment"]},
-    "chat": {"title": "Chat agent", "job": "Talks with you: greetings, questions about what it can do, the team and your flags. Read-only.",
-             "tools": READ},
     "tools": {"title": "Flagsmith tools agent", "job": "Anything else in Flagsmith, with any of its MCP tools: segments, environments, "
               "experiments, metrics, change requests, versions, invites, groups and more. Reads run directly; changes need your approval.",
               "tools": READ},
-    "guard": {"title": "Guard agent", "job": "Pre-approved guardrails: watches a metric and switches a flag the moment it breaks your threshold.",
-              "tools": READ + ["update_feature_state"]},
     "experiments": {"title": "Experiments agent", "job": "Sets up and starts Flagsmith experiments on any multivariate flag after a "
                     "person's yes, and reads their results.", "tools": READ + ["create_metric", "create_experiment",
                                                                               "update_feature_multivariate_option"]},

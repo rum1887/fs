@@ -33,7 +33,7 @@ def names(mode):
 
 
 # ---- each verb gets its own tools ----
-WRITES = {"propose_change", "set_up_experiment", "create_segment", "rollout", "guard", "find_stale_flags"}
+WRITES = {"propose_change", "set_up_experiment", "create_segment", "rollout", "find_stale_flags"}
 check(not (names("ask") & WRITES) and not ({"watch", "schedule"} & names("ask")), "ask: reads only")
 check({"set_up_experiment", "propose_change", "create_segment"} <= names("do") and "watch" not in names("do"), "do: the change tools")
 check("watch" in names("watch") and not (names("watch") & WRITES) and "schedule" not in names("watch"), "watch: watch + reads")
@@ -149,7 +149,8 @@ async def fake_create_read(me, token, call, label, cond, exp, until, text):
     return "watching"
 
 
-scheduler_agent.proceed, watcher_agent.create_read = fake_proceed, fake_create_read
+from assistant.watch import polled  # noqa: E402
+scheduler_agent.proceed, polled.create_read = fake_proceed, fake_create_read
 calls = [{"tool": "list_project_segments", "args": {"project_pk": 1}}]
 followups.offer_summary("u", "segments", calls, "which segments exist?")
 check("u" in followups.OFFERS, "follow-up: a summary is offered after a question answered from reads")

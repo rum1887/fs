@@ -6,8 +6,8 @@
         → enrich (what changed: diff against the last copy we saw, read with the owner's token)
         → one alert: title, what changed, who, where, why it fired, links, actions
 
-No model runs here: a watch is a fixed spec decided when it was created. Polled data with no events (experiment
-results, analytics) stays in watcher_agent's read watches.
+No model runs here: a watch is a fixed spec decided when it was created. Data with no events (experiment results,
+analytics, derived reads like stale flags) is polled instead (polled.py): the same table, ids, alerts and stop.
 """
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ from . import events
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS fs_events (id INTEGER PRIMARY KEY, received REAL, org INTEGER, project INTEGER, data TEXT);
-CREATE TABLE IF NOT EXISTS event_watches (id INTEGER PRIMARY KEY, owner TEXT, project INTEGER, spec TEXT, label TEXT, text TEXT,
-    active INTEGER DEFAULT 1, created REAL, expires REAL, fired INTEGER DEFAULT 0, last_fire REAL);
+CREATE TABLE IF NOT EXISTS watches (id INTEGER PRIMARY KEY, owner TEXT, project INTEGER, spec TEXT, label TEXT, text TEXT,
+    active INTEGER DEFAULT 1, created REAL, expires REAL, fired INTEGER DEFAULT 0, last_fire REAL, state TEXT);
 CREATE TABLE IF NOT EXISTS alerts (id INTEGER PRIMARY KEY, owner TEXT, watch INTEGER, dedupe TEXT UNIQUE, created REAL,
     severity TEXT, title TEXT, body TEXT, read INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS object_cache (key TEXT PRIMARY KEY, data TEXT, ts REAL);
@@ -33,32 +33,102 @@ PENDING: dict[tuple[int, str], dict] = {}
 LAST_EVENT = {"ts": 0.0}       # when Flagsmith last pushed anything (health of the event feed)
 
 
+_READY = set()
+
+
 def conn():
     c = store.conn()
-    c.executescript(SCHEMA)
+    path = getattr(store, "DB", None) or "db"
+    if path not in _READY:                       # once per database: one table for every watch, old ones moved over
+        _migrate(c)
+        _READY.add(path)
     return c
+
+
+def _has(c, table: str) -> bool:
+    return bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone())
+
+
+def _migrate(c) -> None:
+    """Earlier versions kept event watches (`event_watches`, shown as #e7) and polled watches (`watchers`, #7) apart.
+    Now both are rows of `watches` with one id each; pre-approvals follow their watch to its new id."""
+    if _has(c, "event_watches") and not _has(c, "watches"):
+        c.execute("ALTER TABLE event_watches RENAME TO watches")
+    c.executescript(SCHEMA)
+    if "state" not in {r["name"] for r in c.execute("PRAGMA table_info(watches)")}:
+        c.execute("ALTER TABLE watches ADD COLUMN state TEXT")
+    pre = _has(c, "preapprovals")
+    if _has(c, "watchers"):
+        _move_polled(c, pre)
+    if pre:                                      # polled refs first (moved:N), so an old "e1" and an old "1" stay apart
+        c.execute("UPDATE preapprovals SET watch=substr(watch, 2) WHERE watch LIKE 'e%'")
+        c.execute("UPDATE preapprovals SET watch=substr(watch, 7) WHERE watch LIKE 'moved:%'")
+
+
+def _move_polled(c, pre: bool) -> None:
+    cols = {r["name"] for r in c.execute("PRAGMA table_info(watchers)")}
+    for r in [dict(x) for x in c.execute("SELECT * FROM watchers WHERE active=1")]:
+        snap = json.loads(r["snapshot"] or "{}")
+        exp = r.get("expires") if "expires" in cols else None
+        if r["kind"] == "flagsmith":
+            spec = {"source": "poll", "call": snap.get("call"), "when": r["condition"] or ""}
+            label, state = snap.get("label") or r["flag"], {k: v for k, v in snap.items() if k not in ("call", "label")}
+        elif r["kind"] == "flag":
+            spec = {"source": "poll", "flag": r["flag"], "env": r["env"], "change": r["condition"] or "any"}
+            label, state = f"when {r['flag']} changes in {r['env']}", snap
+        else:                                    # "someone asks me to approve": always delivered now, no watch needed
+            continue
+        new = c.execute("INSERT INTO watches(owner, project, spec, label, text, active, created, expires, fired, state) "
+                        "VALUES (?,?,?,?,?,1,?,?,?,?)", (r["owner"], None, json.dumps(spec), label, r["text"], r["created"], exp,
+                                                       r["fired"] or 0, json.dumps(state, default=str))).lastrowid
+        if pre:
+            c.execute("UPDATE preapprovals SET watch=? WHERE owner=? AND watch=?", (f"moved:{new}", r["owner"], str(r["id"])))
+    c.execute("UPDATE watchers SET active=0 WHERE active=1")
 
 
 # ---------------- watches ----------------
 
-def create(owner: str, project: int, spec: dict, label: str, text: str, expires: float | None) -> int:
+def create(owner: str, project: int | None, spec: dict, label: str, text: str, expires: float | None,
+           state: dict | None = None) -> int:
+    """One watch. `spec.source` is "events" (the default: matched against Flagsmith's change feed) or "poll"."""
     with conn() as c:
-        return c.execute("INSERT INTO event_watches(owner, project, spec, label, text, created, expires) VALUES (?,?,?,?,?,?,?)",
-                         (owner, project, json.dumps(spec), label, text, time.time(), expires)).lastrowid
+        return c.execute("INSERT INTO watches(owner, project, spec, label, text, created, expires, state) VALUES (?,?,?,?,?,?,?,?)",
+                         (owner, project, json.dumps(spec), label, text, time.time(), expires,
+                          json.dumps(state, default=str) if state is not None else None)).lastrowid
 
 
-def active(owner: str | None = None) -> list[dict]:
+def source(w: dict) -> str:
+    return w["spec"].get("source") or "events"
+
+
+def active(owner: str | None = None, source: str | None = None) -> list[dict]:
     with conn() as c:
-        q = "SELECT * FROM event_watches WHERE active=1" + (" AND owner=?" if owner else "")
+        q = "SELECT * FROM watches WHERE active=1" + (" AND owner=?" if owner else "") + " ORDER BY id"
         rows = [dict(r) for r in c.execute(q, (owner,) if owner else ())]
     for r in rows:
         r["spec"] = json.loads(r["spec"])
-    return rows
+        r["state"] = json.loads(r["state"]) if r.get("state") else {}
+    return [r for r in rows if not source or (r["spec"].get("source") or "events") == source]
 
 
-def stop(owner: str, wid: int) -> bool:
+def last_id(owner: str) -> int | None:
     with conn() as c:
-        return c.execute("UPDATE event_watches SET active=0 WHERE id=? AND owner=?", (wid, owner)).rowcount > 0
+        return c.execute("SELECT MAX(id) FROM watches WHERE owner=?", (owner,)).fetchone()[0]
+
+
+def parse_id(ref) -> int | None:
+    """#7, 7, or the older #e7: one id scheme for every watch."""
+    s = str(ref).strip().lstrip("#").lower()
+    s = s[1:] if s.startswith("e") else s
+    return int(s) if s.isdigit() else None
+
+
+def stop(owner: str, wid) -> bool:
+    n = parse_id(wid)
+    if n is None:
+        return False
+    with conn() as c:
+        return c.execute("UPDATE watches SET active=0 WHERE id=? AND owner=? AND active=1", (n, owner)).rowcount > 0
 
 
 LABEL = {"flag": "flags", "flag_state": "flag on/off and values", "segment_override": "segment overrides",
@@ -157,7 +227,7 @@ def ingest(rec: dict) -> dict | None:
                       (ev["id"], time.time(), ev.get("org_id"), ev.get("project_id"), json.dumps(ev)))
         except Exception:
             return None                # already seen: Flagsmith retried
-    for w in active():
+    for w in active(source="events"):
         if w["expires"] and w["expires"] < time.time():
             continue
         if ev.get("project_id") and w["project"] and ev["project_id"] != w["project"]:
@@ -205,7 +275,7 @@ async def _alert(ws: list[dict], evs: list[dict], get_auth) -> int | None:
     who = sorted({e.get("author") or e.get("author_email") or ("Flagsmith" if e.get("system") else "someone") for e in evs})
     changes = await _what_changed(owner, evs, get_auth)
     title = events.describe(first) if len(evs) == 1 else f"{len(evs)} changes: " + events.describe(first).split(" by ")[0]
-    tags = ", ".join(f"#e{x['id']}" for x in ws)
+    tags = ", ".join(f"#{x['id']}" for x in ws)
     body = {"watches": [x["id"] for x in ws], "watch": w["id"], "label": w["label"], "why": [x["text"] or x["label"] for x in ws],
             "events": [events.describe(e) for e in evs], "what": changes, "who": who,
             "where": {"project": first.get("project"), "environment": first.get("environment")}, "when": first.get("ts"),
@@ -220,14 +290,14 @@ async def _alert(ws: list[dict], evs: list[dict], get_auth) -> int | None:
         except Exception:
             return None
         for x in ws:
-            c.execute("UPDATE event_watches SET fired=fired+1, last_fire=? WHERE id=?", (time.time(), x["id"]))
+            c.execute("UPDATE watches SET fired=fired+1, last_fire=? WHERE id=?", (time.time(), x["id"]))
     icon = {"critical": "🚨", "warn": "🔔", "info": "🔔"}[sev]
     lines = [f"{icon} {title}"] + ([f"  • {x}" for x in body["events"][1:6]] if len(evs) > 1 else []) + \
             [f"  {x}" for x in changes[:6]] + [f"  (watch {tags}" + (f": {w['label']}" if len(ws) == 1 else "") + ")"]
     store.add_message(owner, "self", "assistant", "\n".join(lines))
     from .. import preapproved                   # "…then do X", approved up front: run it now if still valid
     for x in ws:
-        await preapproved.on_fire(owner, f"e{x['id']}", {"name": first.get("feature"), "env": first.get("environment")}, get_auth)
+        await preapproved.on_fire(owner, str(x['id']), {"name": first.get("feature"), "env": first.get("environment")}, get_auth)
     return aid
 
 
@@ -235,12 +305,13 @@ def record_alert(owner: str, title: str, lines: list[str], *, kind: str, label: 
                  key: str = "", extra: dict | None = None) -> int | None:
     """An alert from any watch (polled reads, stale flags, experiment results), stored like event alerts so the
     history page, `fs alerts --history` and VS Code all see it. `key` makes it fire once (e.g. "stale:legacy_search_v1")."""
-    body = {"watch": None, "watches": [], "label": label, "why": why, "events": [title], "what": lines, "who": [], "where": {},
+    wid = (extra or {}).get("watch")
+    body = {"watch": wid, "watches": [wid] if wid else [], "label": label, "why": why, "events": [title], "what": lines, "who": [], "where": {},
             "when": time.strftime("%Y-%m-%dT%H:%M:%S"), "kind": kind, "ids": [], "links": {}, **(extra or {})}
     with conn() as c:
         try:
             aid = c.execute("INSERT INTO alerts(owner, watch, dedupe, created, severity, title, body) VALUES (?,?,?,?,?,?,?)",
-                            (owner, None, f"{owner}:{key or title}:{int(time.time()) if not key else ''}", time.time(), severity, title,
+                            (owner, wid, f"{owner}:{key or title}:{int(time.time()) if not key else ''}", time.time(), severity, title,
                              json.dumps(body, default=str))).lastrowid
         except Exception:
             return None                     # already told them about this one
@@ -358,12 +429,12 @@ async def loop(get_auth, every: float = 2) -> None:
         try:
             await flush(get_auth)
             with conn() as c:
-                done = [dict(r) for r in c.execute("SELECT * FROM event_watches WHERE active=1 AND expires IS NOT NULL AND expires<?", (time.time(),))]
+                done = [dict(r) for r in c.execute("SELECT * FROM watches WHERE active=1 AND expires IS NOT NULL AND expires<?", (time.time(),))]
                 for w in done:
-                    c.execute("UPDATE event_watches SET active=0 WHERE id=?", (w["id"],))
+                    c.execute("UPDATE watches SET active=0 WHERE id=?", (w["id"],))
             for w in done:
                 store.add_message(w["owner"], "self", "assistant", f"🔔 Stopped watch #{w['id']} ({w['label']}): the time you set is up. "
                                   + (f"It fired {w['fired']} time{'s' if w['fired'] != 1 else ''}." if w["fired"] else "Nothing happened."))
         except Exception as e:
-            print("event watcher error:", e, flush=True)
+            print("watch engine error:", e, flush=True)
         await asyncio.sleep(every)
